@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { PERMISSION_KEYS } from './permissions';
 
 /**
@@ -81,5 +82,43 @@ describe('tidak ada izin hantu', () => {
       gatedIn.length,
       `izin "${key}" tidak pernah jadi argumen guard()/requirePermission()/requireAnyPermission()/can()/canAny() di kode aplikasi (kandidat file yang menyebutnya: ${candidates.join(', ') || '(tidak ada)'})`,
     ).toBeGreaterThan(0);
+  });
+});
+
+/**
+ * `proxy.ts` sengaja TIDAK menyentuh `/api/**` (lihat catatan di
+ * `config.matcher`-nya): Proxy default Next 16 jalan di runtime Node dan
+ * dibilling sebagai Fluid Active CPU per invocation, jadi membiarkannya ikut
+ * menjaga /api berarti satu invocation + satu auth round-trip ekstra untuk
+ * SETIAP request API — mahal untuk endpoint yang di-polling terus-menerus.
+ *
+ * Konsekuensinya: satu-satunya penjaga route API adalah route itu sendiri.
+ * Test ini yang menjaga invarian itu, supaya route baru yang lupa memasang
+ * gerbangnya tidak lolos ke produksi dalam keadaan terbuka.
+ */
+const API_DIR = 'app/api';
+
+/** Penjaga yang dihitung: gerbang izin, pemeriksaan identitas, atau CRON_SECRET. */
+const API_SELF_GUARD =
+  /(?<![A-Za-z0-9_$])(guardSuperadmin|guard)\s*\(|auth\.getUser\s*\(|CRON_SECRET/;
+
+function apiRouteFiles(): string[] {
+  return readdirSync(API_DIR, { recursive: true, encoding: 'utf8' })
+    .map((entry) => join(API_DIR, entry))
+    .filter((entry) => entry.split(/[\\/]/).pop() === 'route.ts');
+}
+
+describe('setiap route API menjaga dirinya sendiri', () => {
+  const routes = apiRouteFiles();
+
+  it('menemukan route untuk diperiksa', () => {
+    expect(routes.length).toBeGreaterThan(0);
+  });
+
+  it.each(routes)('%s memasang penjaganya sendiri', (file) => {
+    expect(
+      API_SELF_GUARD.test(readFileSync(file, 'utf8')),
+      `${file} tidak memanggil guard()/guardSuperadmin()/auth.getUser()/CRON_SECRET — proxy tidak lagi menyentuh /api, jadi route ini tidak punya penjaga sama sekali`,
+    ).toBe(true);
   });
 });

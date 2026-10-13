@@ -34,13 +34,12 @@ export async function proxy(request: NextRequest) {
 
   const { data: { user } } = await supabase.auth.getUser();
   const pathname = request.nextUrl.pathname;
-  const isApi = pathname.startsWith('/api/');
-  const isPublic = pathname === '/login' || pathname.startsWith('/_next') || pathname.startsWith('/api/auth') || pathname.startsWith('/api/cron/');
 
-  if (!user && !isPublic) {
-    if (isApi) {
-      return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
-    }
+  // Satu-satunya jalur publik yang masih lewat matcher adalah `/login`; aset
+  // statis sudah dikecualikan di matcher, dan `/api/**` sengaja tidak ikut
+  // (lihat catatan di `config.matcher`) — tiap route API menjaga dirinya
+  // sendiri, jadi alur lama `isApi → 401` tak lagi punya pemanggil.
+  if (!user && pathname !== '/login') {
     const url = request.nextUrl.clone();
     url.pathname = '/login';
     return NextResponse.redirect(url);
@@ -56,5 +55,12 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|webmanifest|txt)$).*)'],
+  // `/api/**` DIKECUALIKAN dengan sengaja. Tiap route handler sudah menjaga
+  // dirinya sendiri (`guard()`/`guardSuperadmin()`/`auth.getUser()`/CRON_SECRET);
+  // invarian itu dijaga test di `lib/permissions-usage.test.ts`. Proxy Next 16
+  // jalan di runtime Node dan dibilling sebagai Fluid Active CPU per invocation,
+  // jadi membiarkannya menyentuh /api = satu invocation + satu auth round-trip
+  // ekstra untuk SETIAP request API — mahal untuk yang di-polling terus-menerus
+  // (mis. `/api/monitor` tiap 15 detik dari papan monitor).
+  matcher: ['/((?!api|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|webmanifest|txt)$).*)'],
 };

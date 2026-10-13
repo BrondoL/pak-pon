@@ -6,6 +6,15 @@ import { MonitorBoard } from './monitor-board';
 import type { MonitorRow } from '@/lib/monitor';
 import { DEFAULT_PRINTER_SETTINGS } from '@/lib/printer-settings';
 
+/**
+ * jsdom default `document.hidden` = false. Set ulang ke false di akhir test yang
+ * memakainya supaya test berikutnya tidak ikut "disembunyikan".
+ */
+function setDocumentHidden(hidden: boolean) {
+  Object.defineProperty(document, 'hidden', { configurable: true, value: hidden });
+  document.dispatchEvent(new Event('visibilitychange'));
+}
+
 function mkRow(override: Partial<MonitorRow> = {}): MonitorRow {
   return {
     id: '11111111-1111-4111-8111-111111111111',
@@ -322,5 +331,46 @@ describe('<MonitorBoard /> — lunas & nota', () => {
       expect(errorSpy).toHaveBeenCalledWith(expect.stringMatching(/gagal kirim nota customer/i));
     });
     expect(screen.queryByText(/meja 5/i)).not.toBeInTheDocument();
+  });
+
+  it('berhenti polling saat tab disembunyikan, lalu tarik data + polling lagi saat terlihat', async () => {
+    const fetchMock = mockFetch({});
+    vi.stubGlobal('fetch', fetchMock);
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
+    const view = render(
+      <MonitorBoard initialRows={[mkRow()]} menus={[]} printerSettings={DEFAULT_PRINTER_SETTINGS} />,
+    );
+    try {
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(15_000);
+      });
+      expect(fetchMock.mock.calls.filter((c) => String(c[0]) === '/api/monitor')).toHaveLength(1);
+
+      // Tab tidak terlihat: timer harus berhenti. Kalau polling tetap jalan,
+      // browser menembak Vercel tanpa ada yang menonton — itu Fluid Active CPU.
+      setDocumentHidden(true);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(120_000);
+      });
+      expect(fetchMock.mock.calls.filter((c) => String(c[0]) === '/api/monitor')).toHaveLength(1);
+
+      // Terlihat lagi: tarik data langsung (papan tidak basi), lalu timer hidup lagi.
+      setDocumentHidden(false);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(0);
+      });
+      expect(fetchMock.mock.calls.filter((c) => String(c[0]) === '/api/monitor')).toHaveLength(2);
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(15_000);
+      });
+      expect(fetchMock.mock.calls.filter((c) => String(c[0]) === '/api/monitor')).toHaveLength(3);
+    } finally {
+      // Unmount dulu: reset `document.hidden` setelah unmount tidak memicu
+      // listener mana pun, jadi tidak ada state update di luar act().
+      view.unmount();
+      setDocumentHidden(false);
+      vi.useRealTimers();
+    }
   });
 });

@@ -1,6 +1,15 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, act } from '@testing-library/react';
 import { PrinterStatusBanner } from './printer-status-banner';
+
+/**
+ * jsdom default `document.hidden` = false. Set ulang ke false di akhir test yang
+ * memakainya supaya test berikutnya tidak ikut "disembunyikan".
+ */
+function setDocumentHidden(hidden: boolean) {
+  Object.defineProperty(document, 'hidden', { configurable: true, value: hidden });
+  document.dispatchEvent(new Event('visibilitychange'));
+}
 
 const mockFetch = (response: unknown, status = 200) =>
   vi.fn(() => Promise.resolve(new Response(JSON.stringify(response), { status })));
@@ -114,5 +123,41 @@ describe('<PrinterStatusBanner />', () => {
     await waitFor(() => {
       expect(container.querySelector('[data-testid="printer-banner"]')).toBeNull();
     });
+  });
+
+  it('berhenti polling saat tab disembunyikan, lalu tarik data + polling lagi saat terlihat', async () => {
+    const fetchMock = mockFetch({ agents: [] });
+    global.fetch = fetchMock as unknown as typeof fetch;
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
+    const view = render(<PrinterStatusBanner />);
+    try {
+      await act(async () => {});
+      expect(fetchMock).toHaveBeenCalledTimes(1); // tarikan saat mount
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(30_000);
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+
+      // Tab tidak terlihat: timer berhenti, jadi tidak ada request ke Vercel.
+      setDocumentHidden(true);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(120_000);
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+
+      // Terlihat lagi: tarik data langsung supaya status printer tidak basi.
+      setDocumentHidden(false);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(0);
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(3);
+    } finally {
+      // Unmount dulu: reset `document.hidden` setelah unmount tidak memicu
+      // listener mana pun, jadi tidak ada state update di luar act().
+      view.unmount();
+      setDocumentHidden(false);
+      vi.useRealTimers();
+    }
   });
 });

@@ -25,6 +25,7 @@ export function PrinterStatusBanner({
 
   useEffect(() => {
     let cancelled = false;
+    let intervalId: number | undefined;
 
     function fetchAgents() {
       fetch('/api/agent/heartbeat')
@@ -37,11 +38,36 @@ export function PrinterStatusBanner({
         });
     }
 
+    function start() {
+      if (intervalId === undefined) intervalId = window.setInterval(fetchAgents, 30_000);
+    }
+    function stop() {
+      if (intervalId !== undefined) {
+        window.clearInterval(intervalId);
+        intervalId = undefined;
+      }
+    }
+    function onVisibilityChange() {
+      if (document.hidden) {
+        stop();
+      } else {
+        fetchAgents();
+        start();
+      }
+    }
+
+    // Banner ini nempel di beranda, dan beranda sering dibiarkan kebuka di HP
+    // warung. Kalau timer-nya tetap hidup saat tab tidak terlihat, browser
+    // menembak Vercel tiap 30 detik tanpa ada yang membaca hasilnya — itu
+    // dibilling sebagai Fluid Active CPU. Begitu tab terlihat lagi: tarik data
+    // (supaya status printer tidak basi) lalu nyalakan timer lagi.
     fetchAgents();
-    const intervalId = setInterval(fetchAgents, 30_000);
+    if (!document.hidden) start();
+    document.addEventListener('visibilitychange', onVisibilityChange);
     return () => {
       cancelled = true;
-      clearInterval(intervalId);
+      stop();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
     };
   }, []);
 

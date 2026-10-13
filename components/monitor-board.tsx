@@ -66,8 +66,38 @@ export function MonitorBoard({
   }, []);
 
   useEffect(() => {
-    const intervalId = setInterval(fetchRows, POLL_MS);
-    return () => clearInterval(intervalId);
+    let intervalId: number | undefined;
+
+    function start() {
+      if (intervalId === undefined) intervalId = window.setInterval(fetchRows, POLL_MS);
+    }
+    function stop() {
+      if (intervalId !== undefined) {
+        window.clearInterval(intervalId);
+        intervalId = undefined;
+      }
+    }
+    function onVisibilityChange() {
+      if (document.hidden) {
+        stop();
+      } else {
+        // Tab baru terlihat lagi: tarik data dulu supaya papan tidak basi,
+        // baru nyalakan timer lagi.
+        void fetchRows();
+        start();
+      }
+    }
+
+    // Papan ini biasa dibiarkan terbuka sepanjang shift, dan di HP tab-nya
+    // sering tidak terlihat (layar mati / pindah app). Timer yang tetap jalan
+    // di kondisi itu = browser menembak Vercel tiap 15 detik tanpa ada yang
+    // menonton, dan itu dibilling sebagai Fluid Active CPU.
+    if (!document.hidden) start();
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      stop();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
   }, [fetchRows]);
 
   async function handleManualRefresh() {
