@@ -17,6 +17,7 @@ export type AuditRawRow = {
 
 export type AuditEventKind =
   | 'transaction_created'
+  | 'transaction_confirmed'
   | 'transaction_updated'
   | 'transaction_deleted'
   | 'transaction_restored'
@@ -263,6 +264,11 @@ function kindsOf(rows: AuditRawRow[]): AuditEventKind[] {
       continue;
     }
     const changed = row.changed_fields ?? [];
+    const beforeStatus = objectOrNull(row.before)?.status;
+    const afterStatus = objectOrNull(row.after)?.status;
+    if (beforeStatus === 'pending_review' && afterStatus === 'confirmed') {
+      kinds.add('transaction_confirmed');
+    }
     if (changed.includes('paid_at')) {
       const paid = Boolean(objectOrNull(row.after)?.paid_at);
       kinds.add(paid ? 'transaction_paid' : 'transaction_unpaid');
@@ -271,8 +277,23 @@ function kindsOf(rows: AuditRawRow[]): AuditEventKind[] {
       const deleted = Boolean(objectOrNull(row.after)?.deleted_at);
       kinds.add(deleted ? 'transaction_deleted' : 'transaction_restored');
     }
+    if (
+      beforeStatus !== afterStatus &&
+      !(beforeStatus === 'pending_review' && afterStatus === 'confirmed')
+    ) {
+      kinds.add('transaction_updated');
+    }
     const other = changed.filter(
-      (f) => f !== 'paid_at' && f !== 'deleted_at' && f !== 'updated_at',
+      (f) =>
+        f !== 'paid_at' &&
+        f !== 'deleted_at' &&
+        f !== 'updated_at' &&
+        f !== 'status' &&
+        f !== 'daily_seq' &&
+        f !== 'confirmed_at' &&
+        f !== 'created_by' &&
+        f !== 'scan_image_path' &&
+        f !== 'scan_image_purged_at',
     );
     if (other.length > 0) kinds.add('transaction_updated');
   }
@@ -301,6 +322,9 @@ function summaryOf(kinds: AuditEventKind[], items: AuditItemChange[], label: str
   }
   if (kinds.includes('transaction_restored')) {
     return `Memulihkan transaksi ${label}`;
+  }
+  if (kinds.includes('transaction_confirmed')) {
+    return `Mengonfirmasi transaksi ${label}`;
   }
   if (kinds.includes('transaction_updated')) {
     return `Mengubah transaksi ${label}`;

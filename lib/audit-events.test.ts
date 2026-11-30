@@ -130,6 +130,33 @@ describe('groupAuditEvents', () => {
     expect(events).toEqual([]);
   });
 
+  it('mendeteksi konfirmasi transaksi dari pending_review', () => {
+    const events = groupAuditEvents([
+      row({
+        id: 1,
+        action: 'update',
+        before: {
+          ...txAfter,
+          status: 'pending_review',
+          daily_seq: null,
+          confirmed_at: null,
+          created_by: null,
+        },
+        after: {
+          ...txAfter,
+          status: 'confirmed',
+          confirmed_at: '2026-11-30T13:19:58Z',
+          created_by: 'admin-uuid',
+        },
+        changed_fields: ['confirmed_at', 'created_by', 'daily_seq', 'status'],
+      }),
+    ], txMeta);
+
+    expect(events[0].kinds).toContain('transaction_confirmed');
+    expect(events[0].kinds).not.toContain('transaction_updated');
+    expect(events[0].summary).toBe('Mengonfirmasi transaksi #A-014');
+  });
+
   it('mendeteksi lunas dari paid_at', () => {
     const events = groupAuditEvents([
       row({

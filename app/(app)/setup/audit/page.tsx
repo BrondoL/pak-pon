@@ -28,6 +28,7 @@ const KIND_META: Record<AuditEventKind, { label: string; className: string }> = 
   transaction_paid: { label: 'Lunas', className: 'bg-leaf/10 text-leaf' },
   transaction_unpaid: { label: 'Batal lunas', className: 'bg-mustard-faint text-mustard' },
   transaction_created: { label: 'Buat transaksi', className: 'bg-leaf/10 text-leaf' },
+  transaction_confirmed: { label: 'Konfirmasi', className: 'bg-leaf/10 text-leaf' },
   transaction_restored: { label: 'Pulihkan', className: 'bg-leaf/10 text-leaf' },
   item_added: { label: 'Tambah item', className: 'bg-leaf/10 text-leaf' },
 };
@@ -36,6 +37,7 @@ const PRIMARY_ORDER: AuditEventKind[] = [
   'item_deleted',
   'transaction_deleted',
   'item_updated',
+  'transaction_confirmed',
   'transaction_updated',
   'transaction_unpaid',
   'transaction_paid',

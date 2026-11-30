@@ -131,7 +131,8 @@ Grouping dilakukan di server/API, bukan di SQL trigger:
 - Urutkan baris dalam grup berdasarkan `occurred_at` lalu `id`.
 - Event types:
   - `transaction_created` — ada row `transactions` action `insert`.
-  - `transaction_updated` — row `transactions` action `update`, tanpa perubahan `paid_at` saja.
+  - `transaction_confirmed` — status `pending_review` → `confirmed` (review selesai).
+  - `transaction_updated` — row `transactions` action `update` di luar field teknis/lifecycle (`status`, `daily_seq`, `confirmed_at`, `created_by`, scan image) dan di luar `paid_at`/`deleted_at` saja.
   - `transaction_paid` / `transaction_unpaid` — changed field `paid_at`.
   - `transaction_deleted` / `transaction_restored` — changed field `deleted_at`.
   - `item_added` — `transaction_items` insert.
@@ -141,9 +142,10 @@ Grouping dilakukan di server/API, bukan di SQL trigger:
   1. item dihapus,
   2. transaksi dihapus,
   3. item diubah,
-  4. transaksi diubah,
-  5. item ditambah,
-  6. dibuat/dipulihkan/lunas.
+  4. konfirmasi,
+  5. transaksi diubah,
+  6. item ditambah,
+  7. dibuat/dipulihkan/lunas.
 
 ### 6.2 Metadata transaksi
 
