@@ -56,6 +56,18 @@ function primaryKind(event: Pick<AuditEvent, 'kinds'>): AuditEventKind {
   return PRIMARY_ORDER.find((kind) => event.kinds.includes(kind)) ?? 'transaction_updated';
 }
 
+const MONTHS_ID = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+
+function dateRangeLabel(from: string, to: string): string {
+  const [fy, fm, fd] = from.split('-').map(Number);
+  const [ty, tm, td] = to.split('-').map(Number);
+  if (!fy || !fm || !fd || !ty || !tm || !td) return `${from} – ${to}`;
+  if (from === to) return `${fd} ${MONTHS_ID[fm - 1]} ${fy}`;
+  if (fy === ty && fm === tm) return `${fd}–${td} ${MONTHS_ID[tm - 1]} ${ty}`;
+  if (fy === ty) return `${fd} ${MONTHS_ID[fm - 1]} – ${td} ${MONTHS_ID[tm - 1]} ${ty}`;
+  return `${fd} ${MONTHS_ID[fm - 1]} ${fy} – ${td} ${MONTHS_ID[tm - 1]} ${ty}`;
+}
+
 function valueLabel(field: string, value: unknown): string {
   if (field === 'paid_at') return value ? 'Lunas' : 'Belum lunas';
   if (field === 'deleted_at') return value ? 'Dihapus' : 'Aktif';
@@ -149,22 +161,28 @@ export default async function AuditPage({
         </a>
       </div>
 
-      <div className="grid gap-2 sm:grid-cols-4">
-        <div className="rounded-xl border border-brick/20 bg-brick-faint/70 px-4 py-3">
-          <div className="text-[10px] uppercase tracking-[0.16em] text-brick-dark">Item dihapus</div>
-          <div className="mt-1 font-display text-2xl text-brick-dark">{result.summary.items_deleted}</div>
-        </div>
-        <div className="rounded-xl border border-brick/20 bg-brick-faint/70 px-4 py-3">
-          <div className="text-[10px] uppercase tracking-[0.16em] text-brick-dark">Transaksi dihapus</div>
-          <div className="mt-1 font-display text-2xl text-brick-dark">{result.summary.transactions_deleted}</div>
-        </div>
-        <div className="rounded-xl border border-mustard/30 bg-mustard-faint/70 px-4 py-3">
-          <div className="text-[10px] uppercase tracking-[0.16em] text-mustard">Transaksi diubah</div>
-          <div className="mt-1 font-display text-2xl text-mustard">{result.summary.transactions_updated}</div>
-        </div>
-        <div className="rounded-xl border border-leaf/20 bg-leaf/5 px-4 py-3">
-          <div className="text-[10px] uppercase tracking-[0.16em] text-leaf">Transaksi dibuat</div>
-          <div className="mt-1 font-display text-2xl text-leaf">{result.summary.transactions_created}</div>
+      <div className="space-y-2">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-clay">
+          Ringkasan {dateRangeLabel(filters.from, filters.to)}{' '}
+          <span className="font-normal normal-case tracking-normal text-coal-soft">· mengikuti filter aktif</span>
+        </p>
+        <div className="grid gap-2 sm:grid-cols-4">
+          <div className="rounded-xl border border-brick/20 bg-brick-faint/70 px-4 py-3">
+            <div className="text-[10px] uppercase tracking-[0.16em] text-brick-dark">Item dihapus</div>
+            <div className="mt-1 font-display text-2xl text-brick-dark">{result.summary.items_deleted}</div>
+          </div>
+          <div className="rounded-xl border border-brick/20 bg-brick-faint/70 px-4 py-3">
+            <div className="text-[10px] uppercase tracking-[0.16em] text-brick-dark">Transaksi dihapus</div>
+            <div className="mt-1 font-display text-2xl text-brick-dark">{result.summary.transactions_deleted}</div>
+          </div>
+          <div className="rounded-xl border border-mustard/30 bg-mustard-faint/70 px-4 py-3">
+            <div className="text-[10px] uppercase tracking-[0.16em] text-mustard">Transaksi diubah</div>
+            <div className="mt-1 font-display text-2xl text-mustard">{result.summary.transactions_updated}</div>
+          </div>
+          <div className="rounded-xl border border-leaf/20 bg-leaf/5 px-4 py-3">
+            <div className="text-[10px] uppercase tracking-[0.16em] text-leaf">Transaksi dibuat</div>
+            <div className="mt-1 font-display text-2xl text-leaf">{result.summary.transactions_created}</div>
+          </div>
         </div>
       </div>
 
