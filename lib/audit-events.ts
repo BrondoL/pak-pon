@@ -34,6 +34,8 @@ export type AuditItemChange = {
   qtyBefore: number | null;
   qtyAfter: number | null;
   unitPrice: number | null;
+  unitPriceBefore: number | null;
+  unitPriceAfter: number | null;
   notesBefore: string | null;
   notesAfter: string | null;
   chips: string[];
@@ -137,6 +139,16 @@ const ITEM_FIELDS: Record<string, true> = {
   applied_chips: true,
 };
 
+/**
+ * Update item yang hanya menyentuh penanda cetak (atau kolom internal lain)
+ * bukan perubahan isi pesanan. Jangan tampilkan sebagai kartu "Ubah item".
+ */
+function itemRowIsMeaningful(row: AuditRawRow): boolean {
+  if (row.table_name !== 'transaction_items') return true;
+  if (row.action !== 'update') return true;
+  return (row.changed_fields ?? []).some((field) => ITEM_FIELDS[field]);
+}
+
 function itemChangeFromRow(row: AuditRawRow): AuditItemChange {
   const before = objectOrNull(row.before);
   const after = objectOrNull(row.after);
@@ -162,6 +174,8 @@ function itemChangeFromRow(row: AuditRawRow): AuditItemChange {
     qtyBefore,
     qtyAfter,
     unitPrice: numberOrNull(item?.unit_price_snapshot),
+    unitPriceBefore: numberOrNull(before?.unit_price_snapshot),
+    unitPriceAfter: numberOrNull(after?.unit_price_snapshot),
     notesBefore: stringOrNull(before?.notes),
     notesAfter: stringOrNull(after?.notes),
     chips: Array.from(new Set([...chipsOf(before), ...chipsOf(after)])),
@@ -230,6 +244,7 @@ function kindsOf(rows: AuditRawRow[]): AuditEventKind[] {
   const kinds = new Set<AuditEventKind>();
   for (const row of rows) {
     if (row.table_name === 'transaction_items') {
+      if (!itemRowIsMeaningful(row)) continue;
       kinds.add(
         row.action === 'insert'
           ? 'item_added'
@@ -302,8 +317,8 @@ function summaryOf(kinds: AuditEventKind[], items: AuditItemChange[], label: str
 }
 
 /**
- * Gabungkan baris audit menjadi satu event per transaksi + pelaku + bucket 2 menit.
- * Bucket 2 menit cukup untuk satu aksi simpan, tapi tidak menelan edit yang jauh.
+ * Gabungkan baris audit menjadi satu event per transaksi + pelaku + bucket 10 detik.
+ * Bucket 10 detik cukup untuk satu aksi simpan, tapi tidak menelan edit yang jauh.
  */
 export function groupAuditEvents(
   rows: AuditRawRow[],
@@ -329,7 +344,7 @@ export function groupAuditEvents(
       const meta = transactionMeta(groupRows, metaByTx);
       const label = meta.daily_seq !== null ? `#A-${String(meta.daily_seq).padStart(3, '0')}` : 'Draft';
       const items = groupRows
-        .filter((r) => r.table_name === 'transaction_items')
+        .filter((r) => r.table_name === 'transaction_items' && itemRowIsMeaningful(r))
         .map(itemChangeFromRow);
       const kinds = kindsOf(groupRows);
       const first = groupRows[0];
@@ -356,6 +371,7 @@ export function groupAuditEvents(
         raw: groupRows,
       } satisfies AuditEvent;
     })
+    .filter((event) => event.kinds.length > 0 || event.items.length > 0 || event.fields.length > 0)
     .sort((a, b) => b.occurred_at.localeCompare(a.occurred_at));
 }
 

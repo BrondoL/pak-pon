@@ -254,7 +254,8 @@ Target: keempat jawaban terlihat tanpa membuka detail teknis dan tanpa bertanya 
 2. ✅ API `/api/audit/events`; halaman server memakai helper yang sama.
 3. ✅ Kartu event + filter baru di `/setup/audit`; JSON di balik “Lihat detail teknis”.
 4. ✅ CSV tetap lewat `/api/audit/export`.
-5. ⏳ UAT owner dengan akun Supri (superadmin sementara), lalu kembalikan role Supri.
+5. ✅ Penanda cetak (`printed_dapur_at`, `printed_minuman_at`) tidak diaudit — bukan perubahan isi pesanan.
+6. ⏳ UAT owner dengan akun Supri (superadmin sementara), lalu kembalikan role Supri.
 
 Catatan: baris audit yang dibuat **sebelum web baru di-deploy** masih berasal dari
 `replaceItems` lama (delete-all + insert-all), jadi bisa tampil sebagai tambah + hapus

@@ -105,6 +105,11 @@ function itemLine(item: AuditItemChange): string {
       parts.push(`qty ${item.qtyBefore ?? '?'} → ${item.qtyAfter ?? '?'}`);
     }
   }
+  if (item.unitPriceBefore !== item.unitPriceAfter) {
+    const before = item.unitPriceBefore !== null ? formatRp(item.unitPriceBefore) : '—';
+    const after = item.unitPriceAfter !== null ? formatRp(item.unitPriceAfter) : '—';
+    parts.push(`harga ${before} → ${after}`);
+  }
   if (item.notesBefore !== item.notesAfter) {
     parts.push(`catatan “${item.notesBefore ?? '—'}” → “${item.notesAfter ?? '—'}”`);
   }

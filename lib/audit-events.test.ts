@@ -113,6 +113,23 @@ describe('groupAuditEvents', () => {
     expect(events[0].items[0].changedFields).toEqual(['qty']);
   });
 
+  it('mengabaikan update item yang hanya menyentuh penanda cetak', () => {
+    const events = groupAuditEvents([
+      row({
+        id: 1,
+        action: 'update',
+        table_name: 'transaction_items',
+        row_pk: 'item-1',
+        before: { ...itemAfter, printed_minuman_at: null },
+        after: { ...itemAfter, printed_minuman_at: '2026-11-30T13:20:00Z' },
+        changed_fields: ['printed_minuman_at'],
+        transaction_id: 'tx-1',
+      }),
+    ], txMeta);
+
+    expect(events).toEqual([]);
+  });
+
   it('mendeteksi lunas dari paid_at', () => {
     const events = groupAuditEvents([
       row({
