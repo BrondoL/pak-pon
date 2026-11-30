@@ -2,6 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { SetupMenu } from './setup-menu';
 import { MobileNav } from './mobile-nav';
+import { UserMenu } from './user-menu';
 import { visibleNavLinks, visibleSetupLinks } from '@/lib/nav-links';
 import { actorInitials, actorRoleLabel } from '@/lib/actor-display';
 import type { Actor } from '@/lib/permissions';
@@ -90,31 +91,12 @@ export function Nav({ actor }: { actor: Actor }) {
             </>
           )}
 
-          {/* Siapa yang sedang login — selalu terlihat di kanan. */}
-          <div className="ml-1 flex items-center gap-2 border-l border-white/15 pl-2 sm:pl-3">
-            <span
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gold/15 font-display text-xs font-semibold text-gold ring-1 ring-gold/30"
-              aria-hidden
-            >
-              {initials}
-            </span>
-            <span className="flex min-w-0 flex-col leading-tight">
-              <span className="max-w-[120px] truncate text-[11px] font-semibold text-ink" title={actor.displayName}>
-                {actor.displayName}
-              </span>
-              <span className="max-w-[120px] truncate text-[9px] font-semibold uppercase tracking-[0.14em] text-ink-soft" title={roleLabel}>
-                {roleLabel}
-              </span>
-            </span>
-            <form action="/api/auth/signout" method="post">
-              <button
-                type="submit"
-                className="rounded-md px-2 py-1.5 text-xs font-medium text-ink-soft transition-colors duration-[var(--duration-fast)] hover:bg-night-soft hover:text-brick-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-night"
-              >
-                Keluar
-              </button>
-            </form>
-          </div>
+          {/* Siapa yang sedang login — detail dan keluar ada di dropdown. */}
+          <UserMenu
+            displayName={actor.displayName}
+            roleLabel={roleLabel}
+            initials={initials}
+          />
         </nav>
       </div>
     </header>
