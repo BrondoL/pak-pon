@@ -5,51 +5,111 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { getSupabaseServer } from '@/lib/supabase/server';
 import { requirePermission } from '@/lib/auth/session';
+import { wibDate } from '@/lib/attendance';
 import {
-  AUDIT_PAGE_SIZE,
-  auditSearchParams,
-  parseAuditFilters,
-} from '@/lib/audit-query';
+  auditEventSearchParams,
+  parseAuditEventFilters,
+  type AuditEvent,
+  type AuditEventKind,
+  type AuditItemChange,
+} from '@/lib/audit-events';
+import { fetchAuditEventsPage } from '@/lib/audit-events-server';
+import { formatRp } from '@/lib/currency';
 
 export const dynamic = 'force-dynamic';
 
 const WIB = 'Asia/Jakarta';
 
-type AuditRow = {
-  id: number;
-  occurred_at: string;
-  actor_user_id: string | null;
-  actor_name: string;
-  action: 'insert' | 'update' | 'delete';
-  table_name: string;
-  row_pk: string;
-  transaction_id: string | null;
-  before: unknown;
-  after: unknown;
-  changed_fields: string[] | null;
+const KIND_META: Record<AuditEventKind, { label: string; className: string }> = {
+  item_deleted: { label: 'Hapus item', className: 'bg-brick-faint text-brick-dark' },
+  transaction_deleted: { label: 'Hapus transaksi', className: 'bg-brick-faint text-brick-dark' },
+  item_updated: { label: 'Ubah item', className: 'bg-mustard-faint text-mustard' },
+  transaction_updated: { label: 'Ubah transaksi', className: 'bg-mustard-faint text-mustard' },
+  transaction_paid: { label: 'Lunas', className: 'bg-leaf/10 text-leaf' },
+  transaction_unpaid: { label: 'Batal lunas', className: 'bg-mustard-faint text-mustard' },
+  transaction_created: { label: 'Buat transaksi', className: 'bg-leaf/10 text-leaf' },
+  transaction_restored: { label: 'Pulihkan', className: 'bg-leaf/10 text-leaf' },
+  item_added: { label: 'Tambah item', className: 'bg-leaf/10 text-leaf' },
 };
+
+const PRIMARY_ORDER: AuditEventKind[] = [
+  'item_deleted',
+  'transaction_deleted',
+  'item_updated',
+  'transaction_updated',
+  'transaction_unpaid',
+  'transaction_paid',
+  'transaction_restored',
+  'transaction_created',
+  'item_added',
+];
 
 function timeLabel(iso: string): string {
   return new Date(iso).toLocaleString('id-ID', {
     timeZone: WIB,
     dateStyle: 'medium',
-    timeStyle: 'medium',
+    timeStyle: 'short',
   });
 }
 
-function actionClass(action: AuditRow['action']): string {
-  if (action === 'delete') return 'bg-brick-faint text-brick-dark';
-  if (action === 'insert') return 'bg-leaf/10 text-leaf';
-  return 'bg-mustard-faint text-mustard';
+function primaryKind(event: Pick<AuditEvent, 'kinds'>): AuditEventKind {
+  return PRIMARY_ORDER.find((kind) => event.kinds.includes(kind)) ?? 'transaction_updated';
 }
 
-function pretty(value: unknown): string {
-  if (value === null || value === undefined) return '—';
-  try {
-    return JSON.stringify(value, null, 2);
-  } catch {
-    return String(value);
+function valueLabel(field: string, value: unknown): string {
+  if (field === 'paid_at') return value ? 'Lunas' : 'Belum lunas';
+  if (field === 'deleted_at') return value ? 'Dihapus' : 'Aktif';
+  if (field === 'is_takeaway') return value ? 'Bungkus' : 'Dine-in';
+  if (value === null || value === undefined || value === '') return '—';
+  if (field === 'handwritten_total') {
+    const n = Number(value);
+    return Number.isFinite(n) ? formatRp(n) : String(value);
   }
+  return String(value);
+}
+
+function itemLine(item: AuditItemChange): string {
+  if (item.kind === 'item_deleted') {
+    const total = item.unitPrice !== null && item.qtyBefore !== null
+      ? item.unitPrice * item.qtyBefore
+      : item.unitPrice;
+    return `${item.menuName} ×${item.qtyBefore ?? '?'}${total !== null ? ` — ${formatRp(total)}` : ''}`;
+  }
+  if (item.kind === 'item_added') {
+    const total = item.unitPrice !== null && item.qtyAfter !== null
+      ? item.unitPrice * item.qtyAfter
+      : item.unitPrice;
+    return `${item.menuName} ×${item.qtyAfter ?? '?'}${total !== null ? ` — ${formatRp(total)}` : ''}`;
+  }
+
+  const parts: string[] = [];
+  if (item.menuNameBefore && item.menuNameAfter && item.menuNameBefore !== item.menuNameAfter) {
+    parts.push(`${item.menuNameBefore} → ${item.menuNameAfter}`);
+  } else {
+    parts.push(item.menuName);
+  }
+  if (item.qtyBefore !== null || item.qtyAfter !== null) {
+    if (item.qtyBefore !== item.qtyAfter) {
+      parts.push(`qty ${item.qtyBefore ?? '?'} → ${item.qtyAfter ?? '?'}`);
+    }
+  }
+  if (item.notesBefore !== item.notesAfter) {
+    parts.push(`catatan “${item.notesBefore ?? '—'}” → “${item.notesAfter ?? '—'}”`);
+  }
+  if (item.chips.length > 0) parts.push(`pilihan: ${item.chips.join(', ')}`);
+  return parts.join(' · ');
+}
+
+function itemTone(item: AuditItemChange): string {
+  if (item.kind === 'item_deleted') return 'border-brick/30 bg-brick-faint/60 text-brick-dark';
+  if (item.kind === 'item_added') return 'border-leaf/20 bg-leaf/5 text-coal';
+  return 'border-mustard/30 bg-mustard-faint/50 text-coal';
+}
+
+function cardHref(filters: ReturnType<typeof parseAuditEventFilters>, page?: number): string {
+  const p = auditEventSearchParams(filters);
+  if (page && page > 1) p.set('page', String(page));
+  return `/setup/audit?${p.toString()}`;
 }
 
 export default async function AuditPage({
@@ -59,34 +119,18 @@ export default async function AuditPage({
 }) {
   await requirePermission('audit.view');
   const sp = await searchParams;
-  const filters = parseAuditFilters(sp);
+  const filters = parseAuditEventFilters(sp);
   const supabase = await getSupabaseServer();
-
-  let query = supabase
-    .from('audit_log')
-    .select('*', { count: 'exact' })
-    .gte('occurred_at', filters.fromIso)
-    .lt('occurred_at', filters.toIso)
-    .order('occurred_at', { ascending: false });
-
-  if (filters.actor) query = query.ilike('actor_name', `%${filters.actor}%`);
-  if (filters.action) query = query.eq('action', filters.action);
-  if (filters.table) query = query.eq('table_name', filters.table);
-  if (filters.transactionId) query = query.eq('transaction_id', filters.transactionId);
-
-  const offset = (filters.page - 1) * AUDIT_PAGE_SIZE;
-  const { data, count, error } = await query.range(offset, offset + AUDIT_PAGE_SIZE - 1);
-  const events = (data ?? []) as AuditRow[];
-  const total = count ?? 0;
-  const totalPages = Math.max(1, Math.ceil(total / AUDIT_PAGE_SIZE));
-
-  const params = auditSearchParams(filters);
-  const exportHref = `/api/audit/export?${params.toString()}`;
-  const pageHref = (page: number) => {
-    const p = new URLSearchParams(params);
-    p.set('page', String(page));
-    return `/setup/audit?${p.toString()}`;
-  };
+  const result = await fetchAuditEventsPage(supabase, filters, {
+    includeRaw: true,
+  });
+  const now = new Date();
+  const today = wibDate(now);
+  const sevenDaysAgo = wibDate(new Date(now.getTime() - 6 * 24 * 3600 * 1000));
+  const thirtyDaysAgo = wibDate(new Date(now.getTime() - 29 * 24 * 3600 * 1000));
+  const totalPages = Math.max(1, Math.ceil(result.total / result.page_size));
+  const exportParams = new URLSearchParams({ from: filters.from, to: filters.to });
+  if (filters.actor) exportParams.set('actor', filters.actor);
 
   return (
     <div className="space-y-6 md:space-y-8">
@@ -94,19 +138,50 @@ export default async function AuditPage({
         <div className="max-w-2xl">
           <p className="font-body text-[11px] font-semibold uppercase tracking-[0.22em] text-clay">Setup</p>
           <h1 className="mt-2 font-display text-3xl leading-tight tracking-tight text-coal md:text-4xl">
-            Audit <span className="italic">transaksi</span>
+            Riwayat <span className="italic">perubahan</span>
           </h1>
           <p className="mt-3 text-sm leading-relaxed text-coal-soft">
-            Siapa mengubah apa. Mencakup transaksi dan item; retensi 45 hari.
+            Siapa mengubah transaksi apa, dan item apa yang dihapus. Catatan disimpan 45 hari.
           </p>
         </div>
-        <a href={exportHref}>
-          <Button variant="secondary" size="sm">Unduh CSV</Button>
+        <a href={`/api/audit/export?${exportParams.toString()}`}>
+          <Button variant="secondary" size="sm">Unduh CSV untuk Excel</Button>
         </a>
       </div>
 
+      <div className="grid gap-2 sm:grid-cols-4">
+        <div className="rounded-xl border border-brick/20 bg-brick-faint/70 px-4 py-3">
+          <div className="text-[10px] uppercase tracking-[0.16em] text-brick-dark">Item dihapus</div>
+          <div className="mt-1 font-display text-2xl text-brick-dark">{result.summary.items_deleted}</div>
+        </div>
+        <div className="rounded-xl border border-brick/20 bg-brick-faint/70 px-4 py-3">
+          <div className="text-[10px] uppercase tracking-[0.16em] text-brick-dark">Transaksi dihapus</div>
+          <div className="mt-1 font-display text-2xl text-brick-dark">{result.summary.transactions_deleted}</div>
+        </div>
+        <div className="rounded-xl border border-mustard/30 bg-mustard-faint/70 px-4 py-3">
+          <div className="text-[10px] uppercase tracking-[0.16em] text-mustard">Transaksi diubah</div>
+          <div className="mt-1 font-display text-2xl text-mustard">{result.summary.transactions_updated}</div>
+        </div>
+        <div className="rounded-xl border border-leaf/20 bg-leaf/5 px-4 py-3">
+          <div className="text-[10px] uppercase tracking-[0.16em] text-leaf">Transaksi dibuat</div>
+          <div className="mt-1 font-display text-2xl text-leaf">{result.summary.transactions_created}</div>
+        </div>
+      </div>
+
       <Card variant="paper" className="px-5 py-5">
-        <form method="get" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5 lg:items-end">
+        <div className="flex flex-wrap gap-2">
+          <Link href={cardHref({ ...filters, from: today, to: today, page: 1 })} className={`rounded-full px-3 py-1.5 text-xs font-semibold ${filters.from === today && filters.to === today ? 'bg-night text-ink' : 'border border-clay-soft bg-paper-soft text-coal-soft hover:text-coal'}`}>
+            Hari ini
+          </Link>
+          <Link href={cardHref({ ...filters, from: sevenDaysAgo, to: today, page: 1 })} className={`rounded-full px-3 py-1.5 text-xs font-semibold ${filters.from === sevenDaysAgo && filters.to === today ? 'bg-night text-ink' : 'border border-clay-soft bg-paper-soft text-coal-soft hover:text-coal'}`}>
+            7 hari
+          </Link>
+          <Link href={cardHref({ ...filters, from: thirtyDaysAgo, to: today, page: 1 })} className={`rounded-full px-3 py-1.5 text-xs font-semibold ${filters.from === thirtyDaysAgo && filters.to === today ? 'bg-night text-ink' : 'border border-clay-soft bg-paper-soft text-coal-soft hover:text-coal'}`}>
+            30 hari
+          </Link>
+        </div>
+
+        <form method="get" className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5 lg:items-end">
           <div className="space-y-1.5">
             <Label htmlFor="from">Dari</Label>
             <Input id="from" name="from" type="date" defaultValue={filters.from} />
@@ -117,25 +192,27 @@ export default async function AuditPage({
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="actor">Pelaku</Label>
-            <Input id="actor" name="actor" defaultValue={filters.actor ?? ''} placeholder="Nama user" />
+            <Input id="actor" name="actor" defaultValue={filters.actor ?? ''} placeholder="Nama pelaku" />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="action">Aksi</Label>
+            <Label htmlFor="kind">Jenis</Label>
             <select
-              id="action"
-              name="action"
-              defaultValue={filters.action ?? ''}
+              id="kind"
+              name="kind"
+              defaultValue={filters.kind}
               className="h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
             >
-              <option value="">Semua</option>
-              <option value="insert">Insert</option>
-              <option value="update">Update</option>
-              <option value="delete">Delete</option>
+              <option value="all">Semua perubahan</option>
+              <option value="item_deleted">Item dihapus</option>
+              <option value="transaction_deleted">Transaksi dihapus</option>
+              <option value="updated">Diubah</option>
+              <option value="created">Dibuat</option>
+              <option value="paid">Lunas / batal lunas</option>
             </select>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="tx">ID transaksi</Label>
-            <Input id="tx" name="tx" defaultValue={filters.transactionId ?? ''} placeholder="uuid" />
+            <Label htmlFor="q">Cari</Label>
+            <Input id="q" name="q" defaultValue={filters.q ?? ''} placeholder="Nama, meja, #A-014" />
           </div>
           <div className="sm:col-span-2 lg:col-span-5">
             <Button type="submit" size="sm">Terapkan filter</Button>
@@ -143,82 +220,112 @@ export default async function AuditPage({
         </form>
       </Card>
 
-      {error && (
-        <p className="rounded-md border border-brick/30 bg-brick-faint px-3 py-2 text-sm text-brick-dark" role="alert">
-          Gagal memuat audit log: {error.message}
-        </p>
-      )}
-
-      <div className="flex items-center justify-between gap-2 text-xs text-clay">
-        <span>{total} catatan · halaman {filters.page} dari {totalPages}</span>
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-clay">
+        <span>{result.total} kejadian · halaman {filters.page} dari {totalPages}</span>
         <div className="flex gap-2">
           {filters.page > 1 && (
-            <Link href={pageHref(filters.page - 1)} className="font-semibold text-brick hover:text-brick-dark">
+            <Link href={cardHref(filters, filters.page - 1)} className="font-semibold text-brick hover:text-brick-dark">
               ‹ Sebelumnya
             </Link>
           )}
           {filters.page < totalPages && (
-            <Link href={pageHref(filters.page + 1)} className="font-semibold text-brick hover:text-brick-dark">
+            <Link href={cardHref(filters, filters.page + 1)} className="font-semibold text-brick hover:text-brick-dark">
               Berikutnya ›
             </Link>
           )}
         </div>
       </div>
 
-      {events.length === 0 ? (
+      {result.truncated && (
+        <p className="rounded-md border border-mustard/40 bg-mustard-faint px-3 py-2 text-sm text-coal" role="alert">
+          Data terlalu banyak untuk satu tampilan. Persempit rentang tanggal atau pakai pencarian.
+        </p>
+      )}
+
+      {result.events.length === 0 ? (
         <Card variant="paper" className="px-5 py-10 text-center">
-          <p className="font-display text-xl italic text-coal">Tidak ada catatan di rentang ini.</p>
-          <p className="mt-2 text-sm text-clay">Coba lebarkan tanggal atau hapus filter pelaku.</p>
+          <p className="font-display text-xl italic text-coal">Tidak ada perubahan di periode ini.</p>
+          <p className="mt-2 text-sm text-clay">Coba lebarkan tanggal atau hapus filter.</p>
         </Card>
       ) : (
         <ul className="space-y-3">
-          {events.map((row) => (
-            <li key={row.id}>
-              <Card variant="paper" className="px-5 py-4">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase ${actionClass(row.action)}`}>
-                        {row.action}
-                      </span>
-                      <span className="text-sm font-medium text-coal">{row.actor_name}</span>
-                      <span className="text-xs text-clay">{timeLabel(row.occurred_at)} WIB</span>
+          {result.events.map((event) => {
+            const kind = primaryKind(event);
+            const meta = KIND_META[kind];
+            return (
+              <li key={event.id}>
+                <Card variant="paper" className="px-5 py-4">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase ${meta.className}`}>
+                          {meta.label}
+                        </span>
+                        <span className="text-xs text-clay">{timeLabel(event.occurred_at)} WIB</span>
+                        <span className="text-xs font-medium text-coal">{event.actor_name}</span>
+                      </div>
+                      <h2 className="mt-1 font-display text-xl italic text-coal">
+                        Transaksi {event.transaction_label}
+                        {event.customer_name && event.customer_name !== event.table_no
+                          ? ` · ${event.customer_name}`
+                          : ''}
+                        {event.table_no ? ` · Meja ${event.table_no}` : ''}
+                      </h2>
+                      <p className="mt-0.5 text-sm text-coal-soft">{event.summary}</p>
+                      {event.total !== null && (
+                        <p className="mt-0.5 text-xs text-clay">Total nota {formatRp(event.total)}</p>
+                      )}
                     </div>
-                    <p className="mt-1 text-xs text-clay">
-                      {row.table_name} · row {row.row_pk.slice(0, 8)}
-                      {row.changed_fields && row.changed_fields.length > 0
-                        ? ` · ${row.changed_fields.join(', ')}`
-                        : ''}
-                    </p>
+                    {event.transaction_id && (
+                      <Link
+                        href={`/transactions/${event.transaction_id}`}
+                        className="text-xs font-semibold text-brick hover:text-brick-dark"
+                      >
+                        Buka transaksi →
+                      </Link>
+                    )}
                   </div>
-                  {row.transaction_id && (
-                    <Link
-                      href={`/transactions/${row.transaction_id}`}
-                      className="text-xs font-semibold text-brick hover:text-brick-dark"
-                    >
-                      Buka transaksi →
-                    </Link>
-                  )}
-                </div>
 
-                <details className="mt-3">
-                  <summary className="cursor-pointer text-xs font-semibold text-clay hover:text-coal">
-                    Lihat before / after
-                  </summary>
-                  <div className="mt-2 grid gap-3 lg:grid-cols-2">
-                    <div>
-                      <p className="mb-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-clay">Sebelum</p>
-                      <pre className="max-h-72 overflow-auto rounded-md bg-cream/70 p-3 text-[11px] leading-relaxed text-coal-soft">{pretty(row.before)}</pre>
-                    </div>
-                    <div>
-                      <p className="mb-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-clay">Sesudah</p>
-                      <pre className="max-h-72 overflow-auto rounded-md bg-cream/70 p-3 text-[11px] leading-relaxed text-coal-soft">{pretty(row.after)}</pre>
-                    </div>
-                  </div>
-                </details>
-              </Card>
-            </li>
-          ))}
+                  {event.items.length > 0 && (
+                    <ul className="mt-3 space-y-1.5">
+                      {event.items.map((item, idx) => (
+                        <li
+                          key={`${item.kind}-${idx}`}
+                          className={`rounded-lg border px-3 py-2 text-sm ${itemTone(item)}`}
+                        >
+                          <span className="font-semibold">
+                            {item.kind === 'item_deleted' ? '− ' : item.kind === 'item_added' ? '+ ' : ''}
+                          </span>
+                          {itemLine(item)}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+
+                  {event.fields.length > 0 && (
+                    <ul className="mt-3 space-y-1 text-sm text-coal-soft">
+                      {event.fields.map((field) => (
+                        <li key={field.field}>
+                          {field.label}: <span className="font-medium text-coal">{valueLabel(field.field, field.before)}</span>
+                          {' → '}
+                          <span className="font-medium text-coal">{valueLabel(field.field, field.after)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+
+                  {event.raw && (
+                    <details className="mt-3">
+                      <summary className="cursor-pointer text-xs font-semibold text-clay hover:text-coal">
+                        Lihat detail teknis
+                      </summary>
+                      <pre className="mt-2 max-h-72 overflow-auto rounded-md bg-cream/70 p-3 text-[11px] leading-relaxed text-coal-soft">{JSON.stringify(event.raw, null, 2)}</pre>
+                    </details>
+                  )}
+                </Card>
+              </li>
+            );
+          })}
         </ul>
       )}
     </div>

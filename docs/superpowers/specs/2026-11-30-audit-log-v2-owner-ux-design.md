@@ -1,7 +1,7 @@
 # Audit Log v2 — Owner-Friendly UX — Design Spec
 
 **Tanggal:** 2026-11-30  
-**Status:** Desain, **belum diimplementasi**  
+**Status:** Diimplementasi 2026-11-30; UAT di Supabase production  
 **Tujuan:** Membuat audit log bisa dipahami owner non-IT tanpa membuka JSON atau memahami istilah database.
 
 ## 1. Masalah
@@ -127,7 +127,7 @@ Sumber data tetap `audit_log`. Tidak perlu migrasi baru.
 Grouping dilakukan di server/API, bukan di SQL trigger:
 
 - Kunci: `transaction_id` + `actor_user_id` + bucket waktu.
-- Bucket waktu: **2 menit** (cukup untuk satu aksi simpan; tidak menggabungkan edit yang benar-benar terpisah jauh).
+- Bucket waktu: **10 detik** (cukup untuk satu aksi simpan yang menulis header + beberapa item; tidak menggabungkan edit yang terpisah puluhan detik).
 - Urutkan baris dalam grup berdasarkan `occurred_at` lalu `id`.
 - Event types:
   - `transaction_created` — ada row `transactions` action `insert`.
@@ -248,19 +248,23 @@ Minta owner membuka satu kartu dan jawab:
 
 Target: keempat jawaban terlihat tanpa membuka detail teknis dan tanpa bertanya ke developer.
 
-## 11. Rencana implementasi (belum dikerjakan)
+## 11. Implementasi (2026-11-30)
 
-1. Helper murni `groupAuditEvents()` + test (grouping, summary, item extraction).
-2. API `/api/audit/events`.
-3. Komponen kartu event + filter baru.
-4. Halaman `/setup/audit` memakai API baru; CSV tetap.
-5. UAT dengan akun Supri (superadmin sementara), lalu kembalikan role Supri.
+1. ✅ Helper murni `groupAuditEvents()` + test (grouping, summary, item extraction).
+2. ✅ API `/api/audit/events`; halaman server memakai helper yang sama.
+3. ✅ Kartu event + filter baru di `/setup/audit`; JSON di balik “Lihat detail teknis”.
+4. ✅ CSV tetap lewat `/api/audit/export`.
+5. ⏳ UAT owner dengan akun Supri (superadmin sementara), lalu kembalikan role Supri.
+
+Catatan: baris audit yang dibuat **sebelum web baru di-deploy** masih berasal dari
+`replaceItems` lama (delete-all + insert-all), jadi bisa tampil sebagai tambah + hapus
+item yang sama. Setelah web baru live, edit item memakai diff dan kartu baru lebih bersih.
 
 ## 12. Risiko
 
 | Risiko | Mitigasi |
 |---|---|
-| Dua edit berbeda oleh orang sama dalam 2 menit tergabung | Tampilkan detail perubahan di dalam kartu; bucket bisa diperkecil |
+| Dua edit berbeda oleh orang sama dalam 10 detik tergabung | Tampilkan detail perubahan di dalam kartu; bucket bisa diperkecil |
 | Metadata transaksi berubah setelah audit | Prioritaskan `before`/`after` snapshot audit |
 | `daily_seq` NULL untuk draft | Tampilkan “Draft” + id pendek, bukan UUID penuh |
 | Response grouping besar | Batasi page size dan kirim raw hanya saat diminta |
