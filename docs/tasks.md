@@ -360,8 +360,10 @@ Spec: `docs/superpowers/specs/2026-11-14-attendance-audit-menu-report-design.md`
 - [x] Migrasi `0050_audit_log.sql`: `audit_log` + trigger `transactions`/`transaction_items`, RLS baca `audit.view`, aktor snapshot.
 - [x] Migrasi `0051_report_monthly_all_items.sql`: `all_items` + `by_category`, top 5 tetap.
 - [x] Migrasi `0052_audit_ignore_print_tracking.sql`: `printed_dapur_at`/`printed_minuman_at` tidak lagi diaudit sebagai perubahan item.
+- [x] Migrasi `0053_attendance_delete.sql`: policy DELETE record absensi + selfie untuk `attendance.manage`.
 - [x] Izin baru `attendance.use`, `attendance.manage`, `audit.view` + grup role `Absensi`.
 - [x] `/absen` (check-in selfie kamera depan + GPS, riwayat sendiri, koreksi, izin/sakit/cuti), `/absen/admin` (hari ini, approval, rekap), `/setup/attendance`.
+- [x] Hapus absensi dari daftar hari ini di `/absen/admin`: konfirmasi, hapus record + selfie, khusus `attendance.manage`.
 - [x] Redirect akun hanya-absensi ke `/absen` atau `/absen/admin`; nav & setup link.
 - [x] Hard delete menu hanya untuk menu nonaktif, blokir jika dipakai draft, dialog dampak + usage API.
 - [x] `replaceItems` jadi diff (update/delete/insert) agar audit tidak banjir; test `diffReplaceItems`.
@@ -373,6 +375,6 @@ Spec: `docs/superpowers/specs/2026-11-14-attendance-audit-menu-report-design.md`
 - [x] Laporan bulanan: semua menu (termasuk qty 0 dan menu nonaktif yang terjual), top 5, metrik tambahan, breakdown kategori.
 - [x] Ekspor Excel 3 sheet (`Ringkasan`, `Harian`, `Menu`) via `exceljs`.
 - [x] Cron cleanup: foto absensi 45 hari + audit log 45 hari.
-- [x] Verifikasi: `npm run test` 456 passed, `npm run lint`, `npm run build`; migrasi diuji di Postgres 18 sementara (syntax + RPC + trigger).
+- [x] Verifikasi: `npm run test` 457 passed, `npm run lint`, `npm run build`; migrasi diuji di Postgres 18 sementara (syntax + RPC + trigger).
 
-**Catatan deploy:** migrasi 0049–0052 sudah diterapkan ke database production pada 2026-11-30. UAT admin: `/setup/attendance`, `/absen/admin`, `/setup/audit`, `/reports/monthly`, ekspor Excel, ekspor CSV. Audit production dibersihkan dari baris lama/print-only. Lokasi warung masih perlu diisi owner di `/setup/attendance`.
+**Catatan deploy:** migrasi 0049–0053 sudah diterapkan ke database production pada 2026-11-30/12-01. UAT admin: `/setup/attendance`, `/absen/admin`, `/setup/audit`, `/reports/monthly`, ekspor Excel, ekspor CSV, hapus absensi. Audit production dibersihkan dari baris lama/print-only. Lokasi warung masih perlu diisi owner di `/setup/attendance`.

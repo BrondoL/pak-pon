@@ -5,6 +5,17 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
 import { formatMinutes } from '@/lib/attendance';
 import type {
   AttendanceAbsence,
@@ -60,6 +71,7 @@ export function AttendanceAdminClient({
   const router = useRouter();
   const [tab, setTab] = useState<Tab>('today');
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   async function review(kind: 'corrections' | 'absences', id: string, status: 'approved' | 'rejected') {
     setBusyId(id);
@@ -83,6 +95,29 @@ export function AttendanceAdminClient({
       toast.error(err instanceof Error ? err.message : 'Gagal memproses pengajuan');
     } finally {
       setBusyId(null);
+    }
+  }
+
+  async function removeRecord(record: AttendanceRecord) {
+    setDeletingId(record.id);
+    try {
+      const res = await fetch(`/api/attendance/records/${record.id}`, {
+        method: 'DELETE',
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        if (data.error === 'not_found') throw new Error('Absensi ini sudah tidak ada.');
+        if (data.error === 'photo_delete_failed') {
+          throw new Error('Selfie gagal dihapus. Coba lagi.');
+        }
+        throw new Error(data.error ?? 'Gagal menghapus absensi.');
+      }
+      toast.success('Absensi dihapus');
+      router.refresh();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Gagal menghapus absensi');
+    } finally {
+      setDeletingId(null);
     }
   }
 
@@ -141,6 +176,36 @@ export function AttendanceAdminClient({
                         Selfie →
                       </a>
                     )}
+                    <AlertDialog>
+                      <AlertDialogTrigger
+                        disabled={deletingId === r.id}
+                        className="text-brick-dark hover:bg-brick-faint"
+                        render={<Button variant="ghost" size="sm" />}
+                      >
+                        Hapus
+                      </AlertDialogTrigger>
+                      <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>
+                            Hapus absensi {r.employee_name ?? r.user_id.slice(0, 8)}?
+                          </AlertDialogTitle>
+                          <AlertDialogDescription>
+                            Absensi tanggal {dateWib(r.attendance_date)} pukul {timeWib(r.check_in_at)} WIB
+                            akan dihapus permanen, termasuk foto selfie-nya. Tindakan ini tidak bisa dibatalkan.
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel disabled={deletingId === r.id}>Batal</AlertDialogCancel>
+                          <AlertDialogAction
+                            onClick={() => removeRecord(r)}
+                            disabled={deletingId === r.id}
+                            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                          >
+                            {deletingId === r.id ? 'Menghapus…' : 'Ya, hapus'}
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
                   </div>
                 </li>
               ))}

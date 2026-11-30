@@ -115,7 +115,7 @@ Catatan:
 
 - `/setup/attendance` — pengaturan jam masuk, toleransi, hari kerja, koordinat, radius.
 - `/absen/admin` — daftar absensi hari ini (tepat waktu / warning toleransi / telat), antrian koreksi, antrian ketidakhadiran, rekap bulanan.
-- Admin **hanya menyetujui/menolak** pengajuan. Admin tidak mengedit record absensi secara langsung.
+- Admin **hanya menyetujui/menolak** pengajuan dan **dapat menghapus record absensi hari ini** lewat dialog konfirmasi; foto selfie ikut dihapus. Admin tidak mengedit record secara langsung.
 - Rekap bulanan menampilkan per karyawan: jumlah hari telat, total menit telat, tanggal + jam masuk + menit telat, dan daftar ketidakhadiran yang disetujui.
 - Tidak ada perhitungan nominal potongan gaji.
 
@@ -281,6 +281,7 @@ Route handler (semua memakai `newEvent()`/`evt.emit()` dan Zod):
 | `POST` | `/api/attendance/corrections` | `attendance.use` | Ajukan koreksi |
 | `POST` | `/api/attendance/absences` | `attendance.use` | Ajukan izin/sakit/cuti |
 | `GET` | `/api/attendance/admin/today` | `attendance.manage` | Absensi hari ini |
+| `DELETE` | `/api/attendance/records/[id]` | `attendance.manage` | Hapus record absensi + selfie |
 | `PATCH` | `/api/attendance/corrections/[id]` | `attendance.manage` | Approve/reject |
 | `PATCH` | `/api/attendance/absences/[id]` | `attendance.manage` | Approve/reject |
 | `GET` | `/api/attendance/report?ym=&user_id=` | `attendance.manage` | Rekap bulanan |
