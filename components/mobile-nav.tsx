@@ -10,9 +10,23 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import type { NavLink, SetupLink } from '@/lib/nav-links';
+import { groupBy, type NavLink, type SetupLink } from '@/lib/nav-links';
+import { actorInitials, actorRoleLabel } from '@/lib/actor-display';
+import type { Actor } from '@/lib/permissions';
 
-export function MobileNav({ links, setupLinks }: { links: NavLink[]; setupLinks: SetupLink[] }) {
+export function MobileNav({
+  links,
+  setupLinks,
+  actor,
+}: {
+  links: NavLink[];
+  setupLinks: SetupLink[];
+  actor: Actor;
+}) {
+  const navGroups = groupBy(links);
+  const setupGroups = groupBy(setupLinks);
+  const roleLabel = actorRoleLabel(actor);
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -35,24 +49,52 @@ export function MobileNav({ links, setupLinks }: { links: NavLink[]; setupLinks:
           <line x1="4" y1="17" x2="20" y2="17" />
         </svg>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-52">
-        {links.map((l) => (
-          <DropdownMenuItem key={l.href} render={<Link href={l.href} />}>
-            {l.label}
-          </DropdownMenuItem>
+      <DropdownMenuContent align="end" className="max-h-[75vh] w-64 overflow-y-auto">
+        <div className="flex items-center gap-2.5 px-2 py-2">
+          <span
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gold/15 font-display text-xs font-semibold text-gold ring-1 ring-gold/30"
+            aria-hidden
+          >
+            {actorInitials(actor.displayName)}
+          </span>
+          <span className="flex min-w-0 flex-col leading-tight">
+            <span className="truncate text-xs font-semibold text-coal">{actor.displayName}</span>
+            <span className="truncate text-[10px] font-medium uppercase tracking-[0.14em] text-clay">
+              {roleLabel}
+            </span>
+          </span>
+        </div>
+        <DropdownMenuSeparator />
+
+        {navGroups.map(([group, groupLinks]) => (
+          <DropdownMenuGroup key={group}>
+            <DropdownMenuLabel>{group}</DropdownMenuLabel>
+            {groupLinks.map((l) => (
+              <DropdownMenuItem key={l.href} render={<Link href={l.href} />}>
+                {l.label}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuGroup>
         ))}
 
         {setupLinks.length > 0 && (
           <>
             <DropdownMenuSeparator />
-            <DropdownMenuGroup>
-              <DropdownMenuLabel>Setup</DropdownMenuLabel>
-              {setupLinks.map((l) => (
-                <DropdownMenuItem key={l.href} render={<Link href={l.href} />}>
-                  {l.label}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuGroup>
+            <div className="px-2 py-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-clay">
+              Pengaturan
+            </div>
+            {setupGroups.map(([group, groupLinks]) => (
+              <DropdownMenuGroup key={`setup-${group}`}>
+                <DropdownMenuLabel className="text-[10px] font-semibold uppercase tracking-[0.16em] text-clay">
+                  {group}
+                </DropdownMenuLabel>
+                {groupLinks.map((l) => (
+                  <DropdownMenuItem key={l.href} render={<Link href={l.href} />}>
+                    {l.label}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuGroup>
+            ))}
           </>
         )}
 

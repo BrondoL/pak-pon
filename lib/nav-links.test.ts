@@ -38,6 +38,13 @@ describe('visibleNavLinks', () => {
     const tanpaLaporan = actorWith(['pos.use']);
     expect(visibleNavLinks(tanpaLaporan).map((l) => l.href)).not.toContain('/reports');
   });
+
+  it('absensi tampil paling kanan setelah menu operasional', () => {
+    const sa = actorWith([], { is_superadmin: true, roles: null });
+    const hrefs = visibleNavLinks(sa).map((l) => l.href);
+    expect(hrefs.indexOf('/menu')).toBeLessThan(hrefs.indexOf('/absen'));
+    expect(hrefs.slice(-2)).toEqual(['/absen', '/absen/admin']);
+  });
 });
 
 describe('visibleSetupLinks', () => {
