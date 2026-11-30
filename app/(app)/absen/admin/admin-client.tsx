@@ -1,0 +1,268 @@
+'use client';
+
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { formatMinutes } from '@/lib/attendance';
+import type {
+  AttendanceAbsence,
+  AttendanceCorrection,
+  AttendanceMonthlyReport,
+  AttendanceRecord,
+} from '@/lib/attendance-types';
+
+const WIB = 'Asia/Jakarta';
+
+function timeWib(iso: string): string {
+  return new Date(iso).toLocaleTimeString('id-ID', {
+    timeZone: WIB,
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+function dateWib(ymd: string): string {
+  return new Date(`${ymd}T12:00:00+07:00`).toLocaleDateString('id-ID', {
+    timeZone: WIB,
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+}
+
+function statusPill(record: AttendanceRecord) {
+  if (record.is_late) {
+    return <span className="rounded-full bg-brick-faint px-2.5 py-1 text-[11px] font-semibold text-brick-dark">Telat {formatMinutes(record.late_minutes)}</span>;
+  }
+  if (record.minutes_after_start > 0) {
+    return <span className="rounded-full bg-mustard-faint px-2.5 py-1 text-[11px] font-semibold text-mustard">Warning {formatMinutes(record.minutes_after_start)}</span>;
+  }
+  return <span className="rounded-full bg-leaf/10 px-2.5 py-1 text-[11px] font-semibold text-leaf">Tepat waktu</span>;
+}
+
+type Tab = 'today' | 'corrections' | 'absences' | 'report';
+
+export function AttendanceAdminClient({
+  today,
+  todayRecords,
+  corrections,
+  absences,
+  report,
+}: {
+  today: string;
+  todayRecords: AttendanceRecord[];
+  corrections: AttendanceCorrection[];
+  absences: AttendanceAbsence[];
+  report: AttendanceMonthlyReport;
+}) {
+  const router = useRouter();
+  const [tab, setTab] = useState<Tab>('today');
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  async function review(kind: 'corrections' | 'absences', id: string, status: 'approved' | 'rejected') {
+    setBusyId(id);
+    try {
+      const res = await fetch(`/api/attendance/${kind}/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        if (data.error === 'location_not_configured') {
+          throw new Error('Atur lokasi warung dulu di Pengaturan Absensi.');
+        }
+        if (data.error === 'not_pending') throw new Error('Pengajuan ini sudah diproses.');
+        throw new Error(data.error ?? 'Gagal memproses pengajuan.');
+      }
+      toast.success(status === 'approved' ? 'Pengajuan disetujui' : 'Pengajuan ditolak');
+      router.refresh();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Gagal memproses pengajuan');
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  const tabs: Array<{ id: Tab; label: string; count?: number }> = [
+    { id: 'today', label: 'Hari ini', count: todayRecords.length },
+    { id: 'corrections', label: 'Koreksi', count: corrections.length },
+    { id: 'absences', label: 'Ketidakhadiran', count: absences.length },
+    { id: 'report', label: 'Rekap bulanan' },
+  ];
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap gap-1.5">
+        {tabs.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            onClick={() => setTab(t.id)}
+            className={[
+              'rounded-full px-3 py-1.5 text-xs font-semibold transition-colors',
+              tab === t.id
+                ? 'bg-night text-ink'
+                : 'border border-clay-soft bg-paper-soft text-coal-soft hover:border-coal-soft/40 hover:text-coal',
+            ].join(' ')}
+          >
+            {t.label}
+            {typeof t.count === 'number' && t.count > 0 ? ` (${t.count})` : ''}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'today' && (
+        <Card variant="paper" className="px-5 py-5">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-clay">Absensi hari ini · {dateWib(today)}</p>
+          {todayRecords.length === 0 ? (
+            <p className="mt-3 text-sm text-clay">Belum ada yang absen hari ini.</p>
+          ) : (
+            <ul className="mt-3 divide-y divide-clay-soft/60">
+              {todayRecords.map((r) => (
+                <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                  <div>
+                    <div className="font-medium text-coal">{r.employee_name ?? r.user_id.slice(0, 8)}</div>
+                    <div className="mt-0.5 text-xs text-clay">
+                      Masuk {timeWib(r.check_in_at)} WIB · jarak {Math.round(r.distance_m)} m
+                      {r.accuracy_m !== null ? ` · akurasi ±${Math.round(r.accuracy_m)} m` : ''}
+                      {r.source === 'correction' ? ' · koreksi' : ''}
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {r.needs_review && (
+                      <span className="rounded-full bg-mustard-faint px-2.5 py-1 text-[11px] font-semibold text-mustard">Perlu dicek</span>
+                    )}
+                    {statusPill(r)}
+                    {r.photo_url && (
+                      <a href={r.photo_url} target="_blank" rel="noreferrer" className="text-xs font-semibold text-brick hover:text-brick-dark">
+                        Selfie →
+                      </a>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      )}
+
+      {tab === 'corrections' && (
+        <Card variant="paper" className="px-5 py-5">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-clay">Menunggu persetujuan koreksi</p>
+          {corrections.length === 0 ? (
+            <p className="mt-3 text-sm text-clay">Tidak ada pengajuan koreksi.</p>
+          ) : (
+            <ul className="mt-3 divide-y divide-clay-soft/60">
+              {corrections.map((c) => (
+                <li key={c.id} className="flex flex-wrap items-start justify-between gap-3 py-3">
+                  <div>
+                    <div className="font-medium text-coal">{c.employee_name ?? c.user_id.slice(0, 8)}</div>
+                    <div className="mt-0.5 text-xs text-clay">
+                      {dateWib(c.attendance_date)} · minta masuk {timeWib(c.requested_check_in_at)} WIB
+                    </div>
+                    <p className="mt-1 text-sm text-coal-soft">{c.reason}</p>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button size="sm" onClick={() => review('corrections', c.id, 'approved')} disabled={busyId === c.id}>
+                      Setujui
+                    </Button>
+                    <Button size="sm" variant="secondary" onClick={() => review('corrections', c.id, 'rejected')} disabled={busyId === c.id}>
+                      Tolak
+                    </Button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      )}
+
+      {tab === 'absences' && (
+        <Card variant="paper" className="px-5 py-5">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-clay">Menunggu persetujuan ketidakhadiran</p>
+          {absences.length === 0 ? (
+            <p className="mt-3 text-sm text-clay">Tidak ada pengajuan ketidakhadiran.</p>
+          ) : (
+            <ul className="mt-3 divide-y divide-clay-soft/60">
+              {absences.map((a) => (
+                <li key={a.id} className="flex flex-wrap items-start justify-between gap-3 py-3">
+                  <div>
+                    <div className="font-medium capitalize text-coal">{a.employee_name ?? a.user_id.slice(0, 8)} · {a.type}</div>
+                    <div className="mt-0.5 text-xs text-clay">
+                      {dateWib(a.start_date)} – {dateWib(a.end_date)}
+                    </div>
+                    <p className="mt-1 text-sm text-coal-soft">{a.reason}</p>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button size="sm" onClick={() => review('absences', a.id, 'approved')} disabled={busyId === a.id}>
+                      Setujui
+                    </Button>
+                    <Button size="sm" variant="secondary" onClick={() => review('absences', a.id, 'rejected')} disabled={busyId === a.id}>
+                      Tolak
+                    </Button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      )}
+
+      {tab === 'report' && (
+        <div className="space-y-3">
+          {report.employees.length === 0 ? (
+            <Card variant="paper" className="px-5 py-5">
+              <p className="text-sm text-clay">Belum ada karyawan dengan izin absensi.</p>
+            </Card>
+          ) : (
+            report.employees.map((e) => (
+              <Card key={e.user_id} variant="paper" className="px-5 py-4">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <p className="font-display text-xl italic text-coal">{e.display_name}</p>
+                    <p className="mt-0.5 text-xs text-clay">
+                      Hadir {e.present_days} hari · warning {e.warning_days} hari
+                    </p>
+                  </div>
+                  <div className="flex gap-4 text-right">
+                    <div>
+                      <div className="text-[10px] uppercase tracking-[0.16em] text-clay">Hari telat</div>
+                      <div className="font-display text-2xl text-coal">{e.late_days}</div>
+                    </div>
+                    <div>
+                      <div className="text-[10px] uppercase tracking-[0.16em] text-clay">Total telat</div>
+                      <div className="font-display text-2xl text-coal">{formatMinutes(e.late_minutes)}</div>
+                    </div>
+                  </div>
+                </div>
+
+                {e.late_dates.length > 0 && (
+                  <ul className="mt-3 flex flex-wrap gap-2">
+                    {e.late_dates.map((d) => (
+                      <li key={d.date} className="rounded-full bg-brick-faint px-2.5 py-1 text-[11px] text-brick-dark">
+                        {dateWib(d.date)} · {timeWib(d.check_in_at)} · {formatMinutes(d.late_minutes)}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+
+                {e.absences.length > 0 && (
+                  <ul className="mt-2 flex flex-wrap gap-2">
+                    {e.absences.map((a, idx) => (
+                      <li key={`${a.type}-${a.start_date}-${idx}`} className="rounded-full bg-cream px-2.5 py-1 text-[11px] capitalize text-coal-soft">
+                        {a.type} · {dateWib(a.start_date)}–{dateWib(a.end_date)}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </Card>
+            ))
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

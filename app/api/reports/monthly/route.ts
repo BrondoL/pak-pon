@@ -10,15 +10,9 @@ import {
   currentBusinessDate,
   BUSINESS_DAY_CUTOFF_HOURS,
 } from '@/lib/date';
+import type { MonthlyRpc } from '@/lib/report-types';
 
 const QuerySchema = z.object({ ym: z.string().optional() });
-
-type MonthlyRpc = {
-  total: number;
-  count: number;
-  by_day: { date: string; total: number; count: number }[];
-  top_items: { menu_name: string; qty: number; revenue: number }[];
-};
 
 function currentYmWIB(): string {
   return currentBusinessDate().slice(0, 7);
@@ -67,6 +61,8 @@ export async function GET(request: NextRequest) {
       count: stats.count,
       daily,
       top_items: stats.top_items,
+      all_items: stats.all_items ?? [],
+      by_category: stats.by_category ?? [],
     });
   } catch (err) {
     tagStatus(evt, 500);

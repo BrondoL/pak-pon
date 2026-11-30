@@ -22,9 +22,21 @@ import {
 } from '@/components/ui/chart';
 import { formatRp } from '@/lib/currency';
 import { currentBusinessDate } from '@/lib/date';
+import type {
+  MonthlyAllItem,
+  MonthlyCategory,
+  MonthlyPrevious,
+} from '@/lib/report-types';
 
 type DayBar = { date: string; total: number; count: number };
 type TopItem = { menu_name: string; qty: number; revenue: number };
+
+function categoryLabel(category: string | null): string {
+  if (category === 'makanan') return 'Makanan';
+  if (category === 'nasi') return 'Nasi & side';
+  if (category === 'minuman') return 'Minuman';
+  return 'Tanpa kategori';
+}
 
 function ymLabel(ym: string): string {
   const [y, m] = ym.split('-');
@@ -60,12 +72,20 @@ export function MonthlyChart({
   count,
   daily,
   topItems,
+  allItems,
+  byCategory,
+  previous,
+  exportHref,
 }: {
   month: string;
   total: number;
   count: number;
   daily: DayBar[];
   topItems: TopItem[];
+  allItems: MonthlyAllItem[];
+  byCategory: MonthlyCategory[];
+  previous: MonthlyPrevious;
+  exportHref: string;
 }) {
   const router = useRouter();
   const sp = useSearchParams();
@@ -76,6 +96,9 @@ export function MonthlyChart({
   const todayYmd = currentBusinessDate();
   const isEmpty = count === 0;
   const isCurrentMonth = month === todayYmd.slice(0, 7);
+  const totalQty = allItems.reduce((sum, item) => sum + item.qty, 0);
+  const avgPerTx = count > 0 ? Math.round(total / count) : 0;
+  const deltaPct = previous.total > 0 ? ((total - previous.total) / previous.total) * 100 : null;
 
   const chartData = daily.map((d) => ({
     day: parseInt(d.date.slice(-2), 10),
@@ -128,6 +151,12 @@ export function MonthlyChart({
         </button>
       </div>
 
+      <div className="flex justify-end">
+        <a href={exportHref}>
+          <Button size="sm" variant="secondary">Unduh Excel</Button>
+        </a>
+      </div>
+
       {isEmpty ? (
         <Card variant="paper" className="px-6 py-12 text-center">
           <p className="font-body text-[11px] font-semibold uppercase tracking-[0.22em] text-clay">
@@ -175,6 +204,23 @@ export function MonthlyChart({
             <div>
               <div className="text-[10px] uppercase tracking-[0.18em] text-clay">Rata-rata/hari</div>
               <div className="mt-1 font-display text-2xl text-coal">{formatRp(avgPerDay)}</div>
+            </div>
+          </div>
+          <div className="mt-6 grid grid-cols-2 gap-4 border-t border-clay-soft/60 pt-4 text-center sm:grid-cols-3">
+            <div>
+              <div className="text-[10px] uppercase tracking-[0.18em] text-clay">Total qty</div>
+              <div className="mt-1 font-display text-2xl text-coal">{totalQty}</div>
+            </div>
+            <div>
+              <div className="text-[10px] uppercase tracking-[0.18em] text-clay">Rata-rata/transaksi</div>
+              <div className="mt-1 font-display text-2xl text-coal">{formatRp(avgPerTx)}</div>
+            </div>
+            <div>
+              <div className="text-[10px] uppercase tracking-[0.18em] text-clay">Bulan sebelumnya</div>
+              <div className="mt-1 font-display text-2xl text-coal">{formatRp(previous.total)}</div>
+              <div className={`mt-0.5 text-[11px] ${deltaPct === null || deltaPct >= 0 ? 'text-leaf' : 'text-brick'}`}>
+                {deltaPct === null ? 'Belum ada pembanding' : `${deltaPct >= 0 ? '+' : ''}${deltaPct.toFixed(1)}% omzet`}
+              </div>
             </div>
           </div>
         </Card>
@@ -281,6 +327,22 @@ export function MonthlyChart({
       </Card>
       )}
 
+      {byCategory.length > 0 && (
+        <Card variant="paper" className="px-5 py-5">
+          <p className="text-xs uppercase tracking-wider text-clay">Breakdown kategori</p>
+          <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+            {byCategory.map((c) => (
+              <li key={c.category} className="flex items-center justify-between gap-3 rounded-lg bg-cream/60 px-3 py-2">
+                <span className="text-sm text-coal">{categoryLabel(c.category)}</span>
+                <span className="text-right text-xs text-clay">
+                  {c.qty} porsi · <span className="font-semibold text-coal">{formatRp(c.revenue)}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+
       {topItems.length > 0 && (
         <Card variant="paper">
           <div className="border-b border-clay-soft/60 px-5 py-3">
@@ -302,6 +364,55 @@ export function MonthlyChart({
           </ul>
         </Card>
       )}
+
+      <Card variant="paper" className="overflow-hidden">
+        <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-clay-soft/60 px-5 py-3">
+          <p className="text-xs uppercase tracking-wider text-clay">Semua menu</p>
+          <p className="text-[11px] text-clay">{allItems.length} menu</p>
+        </div>
+        {allItems.length === 0 ? (
+          <p className="px-5 py-8 text-center text-sm text-clay">Belum ada menu untuk ditampilkan.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[620px] text-sm">
+              <thead>
+                <tr className="border-b border-clay-soft/60 text-left text-[10px] uppercase tracking-[0.14em] text-clay">
+                  <th className="px-4 py-2.5">Rank</th>
+                  <th className="px-4 py-2.5">Menu</th>
+                  <th className="px-4 py-2.5">Kategori</th>
+                  <th className="px-4 py-2.5 text-right">Qty</th>
+                  <th className="px-4 py-2.5 text-right">Omzet</th>
+                  <th className="px-4 py-2.5 text-right">Kontribusi</th>
+                  <th className="px-4 py-2.5 text-right">Harga rata-rata</th>
+                </tr>
+              </thead>
+              <tbody>
+                {allItems.map((item, idx) => {
+                  const share = total > 0 ? (item.revenue / total) * 100 : 0;
+                  return (
+                    <tr key={`${item.menu_id ?? item.menu_name}-${idx}`} className="border-b border-clay-soft/40 last:border-0">
+                      <td className="px-4 py-2.5 font-display text-clay">{idx + 1}</td>
+                      <td className="px-4 py-2.5">
+                        <span className="font-medium text-coal">{item.menu_name}</span>
+                        {!item.is_active && (
+                          <span className="ml-2 rounded-full bg-clay-mist px-2 py-0.5 text-[10px] uppercase tracking-wide text-coal-soft">
+                            nonaktif
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-4 py-2.5 text-xs text-clay">{categoryLabel(item.category)}</td>
+                      <td className="px-4 py-2.5 text-right tabular-nums text-coal">{item.qty}</td>
+                      <td className="px-4 py-2.5 text-right tabular-nums text-coal">{formatRp(item.revenue)}</td>
+                      <td className="px-4 py-2.5 text-right tabular-nums text-clay">{share.toFixed(1)}%</td>
+                      <td className="px-4 py-2.5 text-right tabular-nums text-clay">{formatRp(item.unit_price_avg)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
     </div>
   );
 }

@@ -112,12 +112,62 @@ export async function DELETE(
     const g = await guard(evt, 'menu.manage');
     if (!g.ok) return g.response;
 
-    // .select().single() forces PostgREST to return the row (or PGRST116 if missing),
-    // so we know whether the row actually existed.
+    const { data: menu, error: menuError } = await supabase
+      .from('menus')
+      .select('id, is_active')
+      .eq('id', id)
+      .single();
+
+    if (menuError) {
+      if (menuError.code === NOT_FOUND_CODE) {
+        tagStatus(evt, 404);
+        return NextResponse.json({ error: 'not_found' }, { status: 404 });
+      }
+      tagStatus(evt, 500);
+      evt.error(menuError);
+      return NextResponse.json({ error: menuError.message }, { status: 500 });
+    }
+    if (menu.is_active) {
+      tagStatus(evt, 409);
+      evt.set('reject_reason', 'menu_still_active');
+      return NextResponse.json(
+        { error: 'menu_still_active', detail: 'Nonaktifkan menu dulu sebelum dihapus permanen.' },
+        { status: 409 },
+      );
+    }
+
+    const { data: draftRows, error: draftError } = await supabase
+      .from('transaction_items')
+      .select('transaction_id, transactions!inner(status, deleted_at)')
+      .eq('menu_id', id)
+      .eq('transactions.status', 'pending_review')
+      .is('transactions.deleted_at', null);
+
+    if (draftError) {
+      tagStatus(evt, 500);
+      evt.error(draftError);
+      return NextResponse.json({ error: draftError.message }, { status: 500 });
+    }
+
+    const draftIds = new Set((draftRows ?? []).map((row) => row.transaction_id));
+    if (draftIds.size > 0) {
+      tagStatus(evt, 409);
+      evt.merge({ reject_reason: 'menu_in_use_draft', draft_count: draftIds.size });
+      return NextResponse.json(
+        {
+          error: 'menu_in_use_draft',
+          detail: `Menu masih dipakai di ${draftIds.size} transaksi draft. Selesaikan atau hapus draft itu dulu.`,
+          draft_count: draftIds.size,
+        },
+        { status: 409 },
+      );
+    }
+
     const { error } = await supabase
       .from('menus')
-      .update({ is_active: false })
+      .delete()
       .eq('id', id)
+      .eq('is_active', false)
       .select('id')
       .single();
 

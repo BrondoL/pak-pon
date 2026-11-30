@@ -14,9 +14,12 @@ export type PermissionKey =
   | 'pos.use'
   | 'monitor.use'
   | 'print.send'
+  | 'attendance.use'
+  | 'attendance.manage'
   | 'transactions.view'
   | 'transactions.edit'
   | 'transactions.delete'
+  | 'audit.view'
   | 'reports.daily.view'
   | 'reports.monthly.view'
   | 'menu.view'
@@ -24,7 +27,13 @@ export type PermissionKey =
   | 'setup.printer'
   | 'setup.ai_usage';
 
-export type PermissionGroup = 'Operasional' | 'Transaksi' | 'Laporan' | 'Menu' | 'Setup';
+export type PermissionGroup =
+  | 'Operasional'
+  | 'Absensi'
+  | 'Transaksi'
+  | 'Laporan'
+  | 'Menu'
+  | 'Setup';
 
 export type PermissionDef = {
   key: PermissionKey;
@@ -39,9 +48,13 @@ export const PERMISSIONS: PermissionDef[] = [
   { key: 'monitor.use', group: 'Operasional', label: 'Monitor pesanan',  hint: 'Papan pesanan belum bayar, tandai lunas, tambah item' },
   { key: 'print.send',  group: 'Operasional', label: 'Cetak',            hint: 'Kirim tiket dapur dan nota ke printer' },
 
+  { key: 'attendance.use',    group: 'Absensi', label: 'Absen',           hint: 'Check-in dengan selfie + GPS, ajukan koreksi dan izin/sakit/cuti' },
+  { key: 'attendance.manage', group: 'Absensi', label: 'Kelola absensi',  hint: 'Atur jam kerja, lokasi, setujui pengajuan, dan lihat rekap telat' },
+
   { key: 'transactions.view',   group: 'Transaksi', label: 'Lihat history',     hint: 'Daftar transaksi, detail, dan ringkasan pemasukan di beranda' },
   { key: 'transactions.edit',   group: 'Transaksi', label: 'Ubah transaksi',    hint: 'Review dan perbaiki isi transaksi' },
   { key: 'transactions.delete', group: 'Transaksi', label: 'Hapus transaksi',   hint: 'Hapus transaksi dan pulihkan dari kotak sampah' },
+  { key: 'audit.view',          group: 'Transaksi', label: 'Lihat audit',       hint: 'Jejak perubahan transaksi dan item, plus ekspor CSV' },
 
   { key: 'reports.daily.view',   group: 'Laporan', label: 'Laporan harian',  hint: 'Closingan hari berjalan' },
   { key: 'reports.monthly.view', group: 'Laporan', label: 'Laporan bulanan', hint: 'Omzet sebulan dan menu terlaris' },
@@ -73,6 +86,11 @@ export const KASIR_SEED_PERMISSIONS: PermissionKey[] = [
   'menu.view',
 ];
 
+/** Izin bawaan role "Karyawan Absensi" yang di-seed migrasi 0049. */
+export const KARYAWAN_ABSENSI_SEED_PERMISSIONS: PermissionKey[] = [
+  'attendance.use',
+];
+
 export type RoleRelation = {
   name: string;
   role_permissions: { permission_key: string }[];
@@ -88,6 +106,7 @@ export type ProfileRow = {
 };
 
 export type Actor = {
+
   userId: string;
   displayName: string;
   roleId: string | null;

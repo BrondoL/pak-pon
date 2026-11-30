@@ -27,6 +27,20 @@ export async function compressNotaImage(file: File): Promise<File> {
   });
 }
 
+/**
+ * Foto selfie absensi: lebih kecil dari nota karena cuma bukti kehadiran,
+ * bukan bahan OCR. Target ±300 KB.
+ */
+export async function compressSelfie(file: File): Promise<File> {
+  return imageCompression(file, {
+    maxSizeMB: 0.3,
+    maxWidthOrHeight: 1024,
+    useWebWorker: true,
+    fileType: 'image/jpeg',
+    initialQuality: 0.7,
+  });
+}
+
 // Exported for tests only — do not use in production code.
 export const __readMaxWidthForTest = readMaxWidth;
 

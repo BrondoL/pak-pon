@@ -9,6 +9,7 @@ import { currentBusinessDate, businessDayRange } from '@/lib/date';
 import { MoneyValue, MoneyToggle, MoneyVisibilityProvider } from '@/components/money-visibility';
 import { getCurrentActor } from '@/lib/auth/session';
 import { can } from '@/lib/permissions';
+import { attendanceLanding } from '@/lib/attendance';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,6 +25,11 @@ export default async function HomePage() {
   // (getCurrentActor() di-cache React, jadi ini bukan query kedua). Tujuannya harus
   // sama dengan layout — lihat catatan loop redirect di `app/(app)/layout.tsx`.
   if (!actor) redirect('/no-access');
+
+  // Akun yang hanya punya izin absensi tidak perlu melihat beranda kosong.
+  const attendanceHome = attendanceLanding(actor);
+  if (attendanceHome) redirect(attendanceHome);
+
   const date = currentBusinessDate();
 
   let todayTotal = 0;

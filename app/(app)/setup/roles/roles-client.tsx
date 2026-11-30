@@ -38,7 +38,7 @@ export type RoleRow = {
   user_count: number;
 };
 
-const GROUPS: PermissionGroup[] = ['Operasional', 'Transaksi', 'Laporan', 'Menu', 'Setup'];
+const GROUPS: PermissionGroup[] = ['Operasional', 'Absensi', 'Transaksi', 'Laporan', 'Menu', 'Setup'];
 
 type ApiErrorBody = { error?: string; detail?: string };
 

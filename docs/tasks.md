@@ -351,3 +351,23 @@ Owner tidak mau buka app setiap hari. Sistem proaktif kirim info & alert.
 - [ ] **Belanja prediction → WA owner** (link ke stock management section)
 - [ ] **Foto nota belanja → auto-categorize expense** — owner foto nota belanja di pasar → OCR Gemini extract → masuk kas keluar dengan kategori (bahan baku / gaji / utilities / lainnya). Mirror flow `/scan` income tapi sebaliknya. Output: monthly P&L auto-generate.
 
+
+## Plan 8 — Absensi, Hapus Menu, Audit Log, Laporan Bulanan ✅ COMPLETE (2026-11-30)
+
+Spec: `docs/superpowers/specs/2026-11-14-attendance-audit-menu-report-design.md`
+
+- [x] Migrasi `0049_attendance.sql`: setting jam/lokasi, record check-in, koreksi, izin/sakit/cuti, RLS, bucket `attendance`, role contoh `Karyawan Absensi`, RPC rekap bulanan.
+- [x] Migrasi `0050_audit_log.sql`: `audit_log` + trigger `transactions`/`transaction_items`, RLS baca `audit.view`, aktor snapshot.
+- [x] Migrasi `0051_report_monthly_all_items.sql`: `all_items` + `by_category`, top 5 tetap.
+- [x] Izin baru `attendance.use`, `attendance.manage`, `audit.view` + grup role `Absensi`.
+- [x] `/absen` (check-in selfie kamera depan + GPS, riwayat sendiri, koreksi, izin/sakit/cuti), `/absen/admin` (hari ini, approval, rekap), `/setup/attendance`.
+- [x] Redirect akun hanya-absensi ke `/absen` atau `/absen/admin`; nav & setup link.
+- [x] Hard delete menu hanya untuk menu nonaktif, blokir jika dipakai draft, dialog dampak + usage API.
+- [x] `replaceItems` jadi diff (update/delete/insert) agar audit tidak banjir; test `diffReplaceItems`.
+- [x] `/setup/audit`: filter, detail before/after, pagination, ekspor CSV.
+- [x] Laporan bulanan: semua menu (termasuk qty 0 dan menu nonaktif yang terjual), top 5, metrik tambahan, breakdown kategori.
+- [x] Ekspor Excel 3 sheet (`Ringkasan`, `Harian`, `Menu`) via `exceljs`.
+- [x] Cron cleanup: foto absensi 45 hari + audit log 45 hari.
+- [x] Verifikasi: `npm run test` 407 passed, `npm run lint`, `npm run build`; migrasi diuji di Postgres 18 sementara (syntax + RPC + trigger).
+
+**Catatan deploy:** migrasi 0049–0051 belum diterapkan ke database production. Jalankan berurutan sebelum deploy web.

@@ -9,11 +9,13 @@ export type MenuRef = {
 export type ExistingItem = {
   id: string;
   menu_id: string;
+  menu_name_snapshot?: string;
   unit_price_snapshot: number;
   qty: number;
   notes: string | null;
   applied_chips: AppliedChip[];
   sort_order: number;
+  confidence?: number | null;
   printed_dapur_at: string | null;
   printed_minuman_at: string | null;
 };
@@ -49,6 +51,78 @@ export type ItemRow = {
 export type ReplaceItemsResult = {
   rows: ItemRow[];
 };
+
+export type ItemUpdate = {
+  id: string;
+  patch: Record<string, unknown>;
+};
+
+export type ReplaceItemsDiff = {
+  updates: ItemUpdate[];
+  deletes: string[];
+  inserts: ItemRow[];
+};
+
+const DIFF_FIELDS = [
+  'menu_id',
+  'menu_name_snapshot',
+  'unit_price_snapshot',
+  'qty',
+  'notes',
+  'applied_chips',
+  'sort_order',
+  'confidence',
+] as const;
+
+/**
+ * Bandingkan existing item dengan hasil computeReplaceItems. Hanya field yang
+ * benar-benar berubah yang masuk `patch` supaya audit log tidak banjir dan
+ * trigger print tidak melihat perubahan palsu.
+ *
+ * `printed_dapur_at` / `printed_minuman_at` sengaja tidak pernah di-update.
+ */
+export function diffReplaceItems(input: {
+  existing: ExistingItem[];
+  rows: ItemRow[];
+}): ReplaceItemsDiff {
+  const existingById = new Map(input.existing.map((e) => [e.id, e]));
+  const updates: ItemUpdate[] = [];
+  const inserts: ItemRow[] = [];
+
+  for (const row of input.rows) {
+    if (!row.id) {
+      inserts.push(row);
+      continue;
+    }
+
+    const before = existingById.get(row.id);
+    if (!before) {
+      inserts.push(row);
+      continue;
+    }
+
+    const patch: Record<string, unknown> = {};
+    for (const field of DIFF_FIELDS) {
+      const previous = before[field];
+      const next = row[field];
+      if (JSON.stringify(previous) !== JSON.stringify(next)) {
+        patch[field] = next;
+      }
+    }
+    if (Object.keys(patch).length > 0) {
+      updates.push({ id: row.id, patch });
+    }
+  }
+
+  const keptIds = new Set(
+    input.rows.map((row) => row.id).filter((id): id is string => Boolean(id)),
+  );
+  const deletes = input.existing
+    .filter((item) => !keptIds.has(item.id))
+    .map((item) => item.id);
+
+  return { updates, deletes, inserts };
+}
 
 /**
  * Build insert payload supaya:

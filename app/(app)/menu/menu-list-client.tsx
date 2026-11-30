@@ -55,6 +55,15 @@ export function MenuListClient({
   // instead of using window.confirm() browser dialog.
   const [confirmingDeactivate, setConfirmingDeactivate] = useState<string | null>(null);
 
+  const [deleteTarget, setDeleteTarget] = useState<Menu | null>(null);
+  const [deleteUsage, setDeleteUsage] = useState<{
+    confirmed_items: number;
+    pending_draft_items: number;
+    pending_draft_transactions: number;
+  } | null>(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
   const grouped = (['makanan', 'nasi', 'minuman'] as const).map((cat) => ({
     cat,
     items: initialMenus.filter((m) => m.category === cat),
@@ -71,8 +80,13 @@ export function MenuListClient({
   async function performDeactivate(id: string) {
     setMutationError(null);
     try {
-      const res = await fetch(`/api/menus/${id}`, { method: 'DELETE' });
-      if (!res.ok) throw new Error('delete-failed');
+      const res = await fetch(`/api/menus/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ is_active: false }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.detail ?? data.error ?? 'delete-failed');
       toast.success('Menu dinonaktifkan');
       refresh();
     } catch (err) {
@@ -80,6 +94,39 @@ export function MenuListClient({
       setMutationError('Gagal menonaktifkan menu. Coba lagi.');
       toast.error('Gagal menonaktifkan menu', { description: message });
       setConfirmingDeactivate(null);
+    }
+  }
+
+  async function openDelete(menu: Menu) {
+    setDeleteTarget(menu);
+    setDeleteUsage(null);
+    setDeleteError(null);
+    try {
+      const res = await fetch(`/api/menus/${menu.id}/usage`);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error ?? 'usage-failed');
+      setDeleteUsage(data);
+    } catch (err) {
+      setDeleteError(err instanceof Error ? err.message : 'Gagal memuat pemakaian menu.');
+    }
+  }
+
+  async function performDelete() {
+    if (!deleteTarget) return;
+    setDeleteBusy(true);
+    setDeleteError(null);
+    try {
+      const res = await fetch(`/api/menus/${deleteTarget.id}`, { method: 'DELETE' });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.detail ?? data.error ?? 'delete-failed');
+      toast.success('Menu dihapus permanen');
+      setDeleteTarget(null);
+      setDeleteUsage(null);
+      refresh();
+    } catch (err) {
+      setDeleteError(err instanceof Error ? err.message : 'Gagal menghapus menu.');
+    } finally {
+      setDeleteBusy(false);
     }
   }
 
@@ -144,6 +191,92 @@ export function MenuListClient({
           </DialogContent>
         </Dialog>
       )}
+
+      <Dialog
+        open={deleteTarget !== null}
+        onOpenChange={(open) => {
+          if (!open && !deleteBusy) {
+            setDeleteTarget(null);
+            setDeleteUsage(null);
+            setDeleteError(null);
+          }
+        }}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Hapus permanen menu?</DialogTitle>
+            <DialogDescription>
+              Menu nonaktif akan dihapus dari database. Riwayat transaksi tetap aman karena memakai snapshot.
+            </DialogDescription>
+          </DialogHeader>
+
+          {deleteTarget && (
+            <div className="space-y-3 text-sm">
+              <div className="rounded-lg border border-clay-soft bg-cream/60 px-3 py-2">
+                <p className="font-medium text-coal">{deleteTarget.name}</p>
+                <p className="mt-0.5 text-xs text-clay">
+                  {CATEGORY_LABEL[deleteTarget.category]} · {formatRp(deleteTarget.price)} ·{' '}
+                  {(deleteTarget.chips ?? []).length} pilihan
+                </p>
+              </div>
+
+              {deleteError && (
+                <p className="rounded-md border border-brick/30 bg-brick-faint px-3 py-2 text-sm text-brick-dark" role="alert">
+                  {deleteError}
+                </p>
+              )}
+
+              {!deleteUsage && !deleteError && (
+                <p className="text-sm text-clay">Memuat pemakaian menu…</p>
+              )}
+
+              {deleteUsage && (
+                <div className="space-y-2">
+                  <p className="text-sm text-coal-soft">
+                    Dipakai di <strong>{deleteUsage.confirmed_items}</strong> item transaksi confirmed.
+                  </p>
+                  {deleteUsage.pending_draft_transactions > 0 ? (
+                    <p className="rounded-md border border-mustard/40 bg-mustard-faint px-3 py-2 text-sm text-coal" role="alert">
+                      Masih dipakai di {deleteUsage.pending_draft_transactions} transaksi draft. Selesaikan atau hapus draft itu dulu.
+                    </p>
+                  ) : (
+                    <p className="text-xs text-clay">
+                      Tidak ada draft pending yang memakai menu ini. Hapus permanen tidak bisa dibatalkan.
+                    </p>
+                  )}
+                </div>
+              )}
+
+              <div className="flex justify-end gap-2 pt-1">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  disabled={deleteBusy}
+                  onClick={() => {
+                    setDeleteTarget(null);
+                    setDeleteUsage(null);
+                    setDeleteError(null);
+                  }}
+                >
+                  Batal
+                </Button>
+                <Button
+                  type="button"
+                  variant="destructive"
+                  disabled={
+                    deleteBusy ||
+                    !deleteUsage ||
+                    deleteUsage.pending_draft_transactions > 0
+                  }
+                  onClick={performDelete}
+                >
+                  {deleteBusy ? 'Menghapus…' : 'Hapus permanen'}
+                </Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
 
       {mutationError && (
         <p
@@ -280,13 +413,23 @@ export function MenuListClient({
                               Nonaktifkan
                             </Button>
                           ) : (
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              onClick={() => handleReactivate(m.id)}
-                            >
-                              Aktifkan
-                            </Button>
+                            <>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => handleReactivate(m.id)}
+                              >
+                                Aktifkan
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                className="text-brick hover:bg-brick-faint hover:text-brick-dark"
+                                onClick={() => openDelete(m)}
+                              >
+                                Hapus permanen
+                              </Button>
+                            </>
                           )}
                         </div>
                       ))}

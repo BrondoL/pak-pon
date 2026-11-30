@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildItemInsertRows, computeReplaceItems, mapTransactionSource, buildScanImagePurge, buildAppendItemRows, type ExistingItem, type ItemRow, type RequestedItem, type MenuRef, type AppendItemRequest } from './transactions';
+import { buildItemInsertRows, computeReplaceItems, diffReplaceItems, mapTransactionSource, buildScanImagePurge, buildAppendItemRows, type ExistingItem, type ItemRow, type RequestedItem, type MenuRef, type AppendItemRequest } from './transactions';
 
 const menus: MenuRef[] = [
   { id: 'menu-pecel', name: 'Pecel Lele', price: 16000 },
@@ -7,8 +7,8 @@ const menus: MenuRef[] = [
 ];
 
 const existing: ExistingItem[] = [
-  { id: 'item-1', menu_id: 'menu-pecel', unit_price_snapshot: 15000, qty: 2, notes: null,   applied_chips: [], sort_order: 0, printed_dapur_at: '2026-06-25T01:00:00Z', printed_minuman_at: null },
-  { id: 'item-2', menu_id: 'menu-nasi',  unit_price_snapshot: 6500,  qty: 3, notes: 'less', applied_chips: [], sort_order: 1, printed_dapur_at: null,                     printed_minuman_at: null },
+  { id: 'item-1', menu_id: 'menu-pecel', menu_name_snapshot: 'Pecel Lele', unit_price_snapshot: 15000, qty: 2, notes: null,   applied_chips: [], sort_order: 0, confidence: null, printed_dapur_at: '2026-06-25T01:00:00Z', printed_minuman_at: null },
+  { id: 'item-2', menu_id: 'menu-nasi',  menu_name_snapshot: 'Nasi',       unit_price_snapshot: 6500,  qty: 3, notes: 'less', applied_chips: [], sort_order: 1, confidence: null, printed_dapur_at: null,                     printed_minuman_at: null },
 ];
 
 describe('computeReplaceItems', () => {
@@ -144,6 +144,34 @@ describe('computeReplaceItems', () => {
       expect(result.rows[1].id).toBeUndefined();
       expect(result.rows[1].printed_dapur_at).toBeNull();
     });
+  });
+});
+
+describe('diffReplaceItems', () => {
+  it('only patches changed fields, deletes removed items, inserts new ones', () => {
+    const requested: RequestedItem[] = [
+      { id: 'item-1', menu_id: 'menu-pecel', qty: 4, notes: null, sort_order: 0 },
+      { menu_id: 'menu-nasi', qty: 1, notes: null, sort_order: 1 },
+    ];
+    const { rows } = computeReplaceItems({ existing, requested, menus });
+    const diff = diffReplaceItems({ existing, rows });
+
+    expect(diff.updates).toEqual([{ id: 'item-1', patch: { qty: 4 } }]);
+    expect(diff.deletes).toEqual(['item-2']);
+    expect(diff.inserts).toHaveLength(1);
+    expect(diff.inserts[0].menu_id).toBe('menu-nasi');
+  });
+
+  it('no changes means no writes', () => {
+    const requested: RequestedItem[] = [
+      { id: 'item-1', menu_id: 'menu-pecel', qty: 2, notes: null, sort_order: 0 },
+      { id: 'item-2', menu_id: 'menu-nasi', qty: 3, notes: 'less', sort_order: 1 },
+    ];
+    const { rows } = computeReplaceItems({ existing, requested, menus });
+    const diff = diffReplaceItems({ existing, rows });
+    expect(diff.updates).toEqual([]);
+    expect(diff.deletes).toEqual([]);
+    expect(diff.inserts).toEqual([]);
   });
 });
 

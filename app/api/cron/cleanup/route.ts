@@ -2,9 +2,13 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { newEvent, tagStatus } from '@/lib/logger';
 import { buildScanImagePurge } from '@/lib/transactions';
+import { wibDate } from '@/lib/attendance';
 
 const STORAGE_BUCKET = 'notas';
 const RETENTION_DAYS = 7;
+const ATTENDANCE_BUCKET = 'attendance';
+const ATTENDANCE_RETENTION_DAYS = 45;
+const AUDIT_RETENTION_DAYS = 45;
 
 export async function GET(request: NextRequest) {
   const evt = newEvent('GET /api/cron/cleanup');
@@ -135,6 +139,69 @@ export async function GET(request: NextRequest) {
       if (photoBatch.length < CHUNK) break;
     }
     evt.set('photos_purged_count', photosPurged);
+
+    // Pass-4: foto selfie absensi >45 hari. Record absensi tetap disimpan;
+    // photo_path di-NULL-kan supaya tidak dicoba lagi besok.
+    const attendanceCutoffDate = wibDate(
+      new Date(Date.now() - ATTENDANCE_RETENTION_DAYS * 24 * 3600 * 1000),
+    );
+    let attendancePhotosPurged = 0;
+    for (;;) {
+      const { data: attendanceBatch, error: attendanceSelectError } = await supabase
+        .from('attendance_records')
+        .select('id, photo_path')
+        .not('photo_path', 'is', null)
+        .lt('attendance_date', attendanceCutoffDate)
+        .order('attendance_date', { ascending: true })
+        .limit(CHUNK);
+
+      if (attendanceSelectError) {
+        evt.warn(`attendance_photo_select error: ${attendanceSelectError.message}`);
+        break;
+      }
+      if (!attendanceBatch || attendanceBatch.length === 0) break;
+
+      const attendanceIds = attendanceBatch.map((r) => r.id);
+      const attendancePaths = attendanceBatch
+        .map((r) => r.photo_path)
+        .filter((p): p is string => Boolean(p));
+
+      if (attendancePaths.length > 0) {
+        const { error: attendanceStorageError } = await supabase.storage
+          .from(ATTENDANCE_BUCKET)
+          .remove(attendancePaths);
+        if (attendanceStorageError) {
+          evt.warn(`attendance_photo_storage_partial: ${attendanceStorageError.message}`);
+        }
+      }
+
+      const { error: attendanceUpdateError } = await supabase
+        .from('attendance_records')
+        .update({ photo_path: null })
+        .in('id', attendanceIds);
+      if (attendanceUpdateError) {
+        evt.warn(`attendance_photo_update error: ${attendanceUpdateError.message}`);
+        break;
+      }
+
+      attendancePhotosPurged += attendanceIds.length;
+      if (attendanceBatch.length < CHUNK) break;
+    }
+    evt.set('attendance_photos_purged_count', attendancePhotosPurged);
+
+    // Pass-5: audit log >45 hari.
+    const auditCutoff = new Date(
+      Date.now() - AUDIT_RETENTION_DAYS * 24 * 3600 * 1000,
+    ).toISOString();
+    const { count: auditDeleted, error: auditDeleteError } = await supabase
+      .from('audit_log')
+      .delete({ count: 'exact' })
+      .lt('occurred_at', auditCutoff);
+    if (auditDeleteError) {
+      evt.warn(`audit_cleanup error: ${auditDeleteError.message}`);
+    } else {
+      evt.set('audit_deleted_count', auditDeleted ?? 0);
+    }
 
     tagStatus(evt, 200);
     return NextResponse.json({ deleted_count: totalIds });

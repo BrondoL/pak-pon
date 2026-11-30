@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import { getSupabaseServer } from '@/lib/supabase/server';
-import { buildItemInsertRows, computeReplaceItems, type ExistingItem, type MenuRef } from '@/lib/transactions';
+import { buildItemInsertRows, computeReplaceItems, diffReplaceItems, type ExistingItem, type MenuRef } from '@/lib/transactions';
 import {
   buildAppliedChipsSnapshot,
   validateChipMutex,
@@ -292,7 +292,7 @@ async function replaceItems(
 ): Promise<StepResult> {
   const { data: existingItems, error: existingError } = await supabase
     .from('transaction_items')
-    .select('id, menu_id, unit_price_snapshot, qty, notes, applied_chips, sort_order, printed_dapur_at, printed_minuman_at')
+    .select('id, menu_id, menu_name_snapshot, unit_price_snapshot, qty, notes, applied_chips, sort_order, confidence, printed_dapur_at, printed_minuman_at')
     .eq('transaction_id', id);
   if (existingError) {
     tagStatus(evt, 500);
@@ -369,23 +369,49 @@ async function replaceItems(
     };
   }
 
+  const diff = diffReplaceItems({
+    existing: (existingItems ?? []) as ExistingItem[],
+    rows: computed.rows,
+  });
+
   evt.merge({
     items_existing_count: existingItems?.length ?? 0,
     items_computed_count: computed.rows.length,
+    items_update_count: diff.updates.length,
+    items_delete_count: diff.deletes.length,
+    items_insert_count: diff.inserts.length,
   });
 
-  const { error: deleteError } = await supabase
-    .from('transaction_items')
-    .delete()
-    .eq('transaction_id', id);
-  if (deleteError) {
-    tagStatus(evt, 500);
-    evt.error(deleteError);
-    return { kind: 'error', response: NextResponse.json({ error: deleteError.message }, { status: 500 }) };
+  // Diff, bukan delete-all + insert-all: audit log mencatat item yang benar-benar
+  // berubah/dihapus, dan printed_*_at item yang tidak berubah tetap utuh.
+  if (diff.deletes.length > 0) {
+    const { error: deleteError } = await supabase
+      .from('transaction_items')
+      .delete()
+      .eq('transaction_id', id)
+      .in('id', diff.deletes);
+    if (deleteError) {
+      tagStatus(evt, 500);
+      evt.error(deleteError);
+      return { kind: 'error', response: NextResponse.json({ error: deleteError.message }, { status: 500 }) };
+    }
   }
 
-  if (computed.rows.length > 0) {
-    const insertRows = buildItemInsertRows(computed.rows, id);
+  for (const update of diff.updates) {
+    const { error: updateError } = await supabase
+      .from('transaction_items')
+      .update(update.patch)
+      .eq('id', update.id)
+      .eq('transaction_id', id);
+    if (updateError) {
+      tagStatus(evt, 500);
+      evt.error(updateError);
+      return { kind: 'error', response: NextResponse.json({ error: updateError.message }, { status: 500 }) };
+    }
+  }
+
+  if (diff.inserts.length > 0) {
+    const insertRows = buildItemInsertRows(diff.inserts, id);
     // defaultToNull: false — supaya supabase-js TIDAK set columns= query param,
     // sehingga row tanpa `id` (item baru) di-handle PostgREST pakai DEFAULT
     // gen_random_uuid() instead of NULL (kena NOT NULL constraint). Lihat

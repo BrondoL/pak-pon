@@ -1,0 +1,1029 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Penawaran Fitur Baru — Pecel Lele Pak Pon</title>
+<style>
+  @page {
+    size: A4;
+    margin: 15mm 14mm 16mm;
+  }
+  :root {
+    --ink: #2d251f;
+    --muted: #6c6157;
+    --soft: #8d8176;
+    --line: #e3d9c9;
+    --paper: #fdfaf3;
+    --cream: #f7efe1;
+    --brick: #9a3d2d;
+    --brick-soft: #f4e4df;
+    --gold: #a8741d;
+    --gold-soft: #f7ecd4;
+    --green: #3f654d;
+    --green-soft: #e8efe8;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body {
+    margin: 0;
+    font-family: "Liberation Sans", "Nimbus Sans", Arial, sans-serif;
+    font-size: 9.6pt;
+    line-height: 1.55;
+    color: var(--ink);
+    background: #fff;
+  }
+  h1, h2, h3, h4 { margin: 0; color: var(--ink); }
+  p { margin: 0 0 7pt; }
+  ul, ol { margin: 4pt 0 8pt; padding-left: 16pt; }
+  li { margin: 0 0 3pt; }
+  strong { color: #1f1813; }
+  .serif { font-family: "Liberation Serif", "Nimbus Roman", Georgia, serif; }
+  .muted { color: var(--muted); }
+  .soft { color: var(--soft); }
+  .small { font-size: 8.4pt; }
+  .tiny { font-size: 7.8pt; }
+  .nowrap { white-space: nowrap; }
+
+  /* ---------- cover ---------- */
+  .brandbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 2.5pt solid var(--ink);
+    padding-bottom: 7pt;
+    margin-bottom: 18pt;
+  }
+  .brandmark {
+    display: flex;
+    align-items: center;
+    gap: 9pt;
+  }
+  .brandmark svg { width: 34pt; height: 34pt; }
+  .brandname {
+    font-family: "Liberation Serif", Georgia, serif;
+    font-size: 15pt;
+    letter-spacing: .01em;
+    line-height: 1.1;
+  }
+  .brandsub {
+    font-size: 7.2pt;
+    letter-spacing: .22em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-top: 2pt;
+  }
+  .docmark {
+    text-align: right;
+    font-size: 7.2pt;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+  .eyebrow {
+    font-size: 7.4pt;
+    font-weight: 700;
+    letter-spacing: .22em;
+    text-transform: uppercase;
+    color: var(--brick);
+    margin-bottom: 7pt;
+  }
+  .cover-title {
+    font-family: "Liberation Serif", Georgia, serif;
+    font-size: 30pt;
+    line-height: 1.06;
+    letter-spacing: -.015em;
+    margin: 0 0 9pt;
+  }
+  .cover-title em { font-style: italic; color: var(--brick); }
+  .cover-lead {
+    font-family: "Liberation Serif", Georgia, serif;
+    font-size: 13pt;
+    line-height: 1.45;
+    color: var(--muted);
+    max-width: 150mm;
+    margin-bottom: 16pt;
+  }
+  .meta-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8pt;
+    border-top: 1pt solid var(--line);
+    border-bottom: 1pt solid var(--line);
+    padding: 8pt 0;
+    margin-bottom: 16pt;
+  }
+  .meta-label {
+    font-size: 6.8pt;
+    font-weight: 700;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: var(--soft);
+    margin-bottom: 2pt;
+  }
+  .meta-value { font-size: 9pt; font-weight: 600; }
+
+  /* ---------- summary ---------- */
+  .summary-box {
+    background: var(--paper);
+    border: 1pt solid var(--line);
+    border-left: 4pt solid var(--brick);
+    padding: 12pt 13pt 11pt;
+    margin-bottom: 14pt;
+  }
+  .summary-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10pt;
+    margin-bottom: 8pt;
+  }
+  .summary-title {
+    font-family: "Liberation Serif", Georgia, serif;
+    font-size: 14pt;
+    font-style: italic;
+  }
+  .summary-note { font-size: 7.6pt; color: var(--muted); text-align: right; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; vertical-align: top; }
+  .price-table th {
+    font-size: 7.2pt;
+    letter-spacing: .13em;
+    text-transform: uppercase;
+    color: var(--soft);
+    border-bottom: 1.2pt solid var(--ink);
+    padding: 0 5pt 5pt;
+  }
+  .price-table td {
+    padding: 6pt 5pt;
+    border-bottom: .8pt solid var(--line);
+  }
+  .price-table tr.total td {
+    border-bottom: none;
+    border-top: 1.4pt solid var(--ink);
+    padding-top: 8pt;
+    font-weight: 700;
+  }
+  .price-table .num { text-align: right; white-space: nowrap; }
+  .price-table .fitur { font-weight: 600; }
+  .price-table .sub { display: block; font-weight: 400; color: var(--muted); font-size: 8.2pt; margin-top: 1pt; }
+  .total-price { color: var(--brick); font-size: 12pt; }
+
+  /* ---------- general blocks ---------- */
+  .callout {
+    border: 1pt solid var(--line);
+    background: #fff;
+    padding: 9pt 11pt;
+    margin: 9pt 0 11pt;
+  }
+  .callout.gold { background: var(--gold-soft); border-color: #e5cf9f; }
+  .callout.green { background: var(--green-soft); border-color: #c9d9ca; }
+  .callout.brick { background: var(--brick-soft); border-color: #e7c6bd; }
+  .callout-title {
+    font-size: 7.4pt;
+    font-weight: 700;
+    letter-spacing: .15em;
+    text-transform: uppercase;
+    margin-bottom: 4pt;
+    color: var(--brick);
+  }
+  .callout.gold .callout-title { color: var(--gold); }
+  .callout.green .callout-title { color: var(--green); }
+  .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+
+  h2.section-title {
+    font-family: "Liberation Serif", Georgia, serif;
+    font-size: 21pt;
+    line-height: 1.1;
+    margin: 0 0 3pt;
+  }
+  .section-kicker {
+    font-size: 7.2pt;
+    font-weight: 700;
+    letter-spacing: .2em;
+    text-transform: uppercase;
+    color: var(--brick);
+    margin-bottom: 5pt;
+  }
+  .section-lead {
+    font-size: 10.2pt;
+    color: var(--muted);
+    margin: 0 0 12pt;
+    max-width: 170mm;
+  }
+  .feature { break-before: page; }
+  .feature-head {
+    border-top: 2pt solid var(--ink);
+    padding-top: 8pt;
+    margin-bottom: 11pt;
+  }
+  .feature-no {
+    display: inline-block;
+    font-size: 7.4pt;
+    font-weight: 700;
+    letter-spacing: .16em;
+    background: var(--ink);
+    color: #fff;
+    padding: 2.5pt 6pt;
+    margin-right: 7pt;
+    vertical-align: 3pt;
+  }
+  h3 {
+    font-size: 10.2pt;
+    margin: 13pt 0 5pt;
+    padding-bottom: 2.5pt;
+    border-bottom: .8pt solid var(--line);
+    break-after: avoid;
+  }
+  h4 {
+    font-size: 9.4pt;
+    margin: 10pt 0 3pt;
+  }
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10pt;
+    margin: 7pt 0 10pt;
+    break-inside: avoid;
+  }
+  .card {
+    border: 1pt solid var(--line);
+    background: #fff;
+    padding: 8pt 10pt;
+  }
+  .card h4 { margin-top: 0; }
+  .card ul, .card ol { margin-bottom: 0; }
+  .card p:last-child { margin-bottom: 0; }
+  .card .label {
+    font-size: 6.8pt;
+    font-weight: 700;
+    letter-spacing: .15em;
+    text-transform: uppercase;
+    color: var(--soft);
+    margin-bottom: 3pt;
+  }
+  .spec-table {
+    margin: 6pt 0 10pt;
+    font-size: 8.8pt;
+  }
+  .spec-table th {
+    background: var(--cream);
+    border: .8pt solid var(--line);
+    padding: 5pt 6pt;
+    font-size: 7.2pt;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .spec-table td {
+    border: .8pt solid var(--line);
+    padding: 5pt 6pt;
+    vertical-align: top;
+  }
+  .spec-table tr:nth-child(even) td { background: #fdfbf7; }
+  .spec-table td:first-child { font-weight: 600; width: 30%; }
+  .spec-table.compact td, .spec-table.compact th { padding: 4pt 5pt; }
+  .checklist { list-style: none; padding-left: 0; margin: 4pt 0 8pt; }
+  .checklist li { padding-left: 15pt; position: relative; margin-bottom: 3pt; }
+  .checklist li::before {
+    content: "✓";
+    position: absolute;
+    left: 0;
+    color: var(--green);
+    font-weight: 700;
+  }
+  .formula {
+    background: #2d251f;
+    color: #fff;
+    font-family: "Liberation Mono", monospace;
+    font-size: 8.6pt;
+    padding: 8pt 10pt;
+    margin: 6pt 0 9pt;
+    line-height: 1.7;
+  }
+  .formula .c { color: #e8c98d; }
+  .tag {
+    display: inline-block;
+    background: var(--cream);
+    border: .7pt solid var(--line);
+    padding: 1.5pt 5pt;
+    font-size: 7.4pt;
+    font-weight: 600;
+    margin: 0 3pt 3pt 0;
+  }
+  .divider { border: 0; border-top: .8pt solid var(--line); margin: 12pt 0; }
+  .two-col-list { columns: 2; column-gap: 16pt; }
+  .two-col-list li { break-inside: avoid; }
+  .avoid { break-inside: avoid; }
+  .page-break { break-before: page; }
+  .footer-note {
+    margin-top: 14pt;
+    padding-top: 7pt;
+    border-top: .8pt solid var(--line);
+    font-size: 7.6pt;
+    color: var(--soft);
+  }
+  .timeline-table td, .timeline-table th { padding: 6pt 6pt; }
+  .timeline-table .dur { white-space: nowrap; text-align: center; }
+  .timeline-table .harga { white-space: nowrap; text-align: right; font-weight: 600; }
+  .timeline-table tr.total td {
+    border-top: 1.4pt solid var(--ink);
+    font-weight: 700;
+    padding-top: 8pt;
+  }
+  .scope-list { margin: 5pt 0 10pt; padding-left: 15pt; }
+  .scope-list li { margin-bottom: 3.5pt; }
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 7pt;
+    margin: 7pt 0 10pt;
+  }
+  .kpi {
+    border: 1pt solid var(--line);
+    background: var(--paper);
+    padding: 7pt 8pt;
+  }
+  .kpi .kpi-label { font-size: 6.8pt; letter-spacing: .12em; text-transform: uppercase; color: var(--soft); }
+  .kpi .kpi-value { font-family: "Liberation Serif", Georgia, serif; font-size: 13pt; margin-top: 1pt; }
+</style>
+</head>
+<body>
+
+<div class="brandbar">
+  <div class="brandmark">
+    <svg viewBox="0 0 40 40" aria-hidden="true">
+      <circle cx="20" cy="20" r="19" fill="#f7efe1" stroke="#2d251f" stroke-width="1.2"/>
+      <path d="M9 25c4-2 7-2 11 0s7 2 11 0" fill="none" stroke="#9a3d2d" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M12 20c2-5 5-8 8-8s6 3 8 8" fill="none" stroke="#a8741d" stroke-width="2.2" stroke-linecap="round"/>
+      <circle cx="16" cy="16" r="1.3" fill="#2d251f"/>
+      <circle cx="24" cy="16" r="1.3" fill="#2d251f"/>
+    </svg>
+    <div>
+      <div class="brandname">Pecel Lele Pak Pon</div>
+      <div class="brandsub">Bandar Lampung · Internal POS</div>
+    </div>
+  </div>
+  <div class="docmark">
+    Penawaran &amp; Spesifikasi<br>
+    Versi 1.0 · 14 November 2026
+  </div>
+</div>
+
+<div class="eyebrow">Dokumen kesepakatan fitur</div>
+<h1 class="cover-title">Empat fitur baru untuk <em>operasional</em> yang lebih rapi.</h1>
+<p class="cover-lead">
+  Absensi berfoto dan berbasis lokasi, pembersihan menu master, jejak audit transaksi,
+  dan laporan bulanan lengkap yang bisa diekspor ke Excel.
+</p>
+
+<div class="meta-grid">
+  <div>
+    <div class="meta-label">Disiapkan untuk</div>
+    <div class="meta-value">Owner Pecel Lele Pak Pon</div>
+  </div>
+  <div>
+    <div class="meta-label">Disiapkan oleh</div>
+    <div class="meta-value">Tim pengembang web</div>
+  </div>
+  <div>
+    <div class="meta-label">Tanggal</div>
+    <div class="meta-value">14 November 2026</div>
+  </div>
+  <div>
+    <div class="meta-label">Status</div>
+    <div class="meta-value">Scope disepakati</div>
+  </div>
+</div>
+
+<div class="summary-box">
+  <div class="summary-head">
+    <div class="summary-title">Ringkasan fitur, harga, dan durasi</div>
+    <div class="summary-note">Harga khusus teman.<br>Maksimal Rp 500.000 per fitur.</div>
+  </div>
+  <table class="price-table">
+    <thead>
+      <tr>
+        <th style="width:6%">No</th>
+        <th style="width:58%">Fitur</th>
+        <th style="width:18%; text-align:right">Harga</th>
+        <th style="width:18%; text-align:right">Estimasi</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>1</td>
+        <td class="fitur">Absensi karyawan
+          <span class="sub">Selfie kamera depan, GPS, jam kerja fleksibel, izin/sakit/cuti, rekap telat</span>
+        </td>
+        <td class="num">Rp 500.000</td>
+        <td class="num">5 hari</td>
+      </tr>
+      <tr>
+        <td>2</td>
+        <td class="fitur">Hapus permanen menu master
+          <span class="sub">Khusus menu nonaktif, konfirmasi dampak, riwayat transaksi tetap aman</span>
+        </td>
+        <td class="num">Rp 50.000</td>
+        <td class="num">1 hari</td>
+      </tr>
+      <tr>
+        <td>3</td>
+        <td class="fitur">Audit log transaksi
+          <span class="sub">Siapa mengubah apa, before/after, deteksi item dihapus, ekspor CSV</span>
+        </td>
+        <td class="num">Rp 150.000</td>
+        <td class="num">3 hari</td>
+      </tr>
+      <tr>
+        <td>4</td>
+        <td class="fitur">Laporan bulanan lengkap + Excel
+          <span class="sub">Semua menu, top 5, metrik tambahan, ekspor 3 sheet</span>
+        </td>
+        <td class="num">Rp 100.000</td>
+        <td class="num">2 hari</td>
+      </tr>
+      <tr class="total">
+        <td></td>
+        <td>Total</td>
+        <td class="num total-price">Rp 800.000</td>
+        <td class="num">11 hari kerja</td>
+      </tr>
+    </tbody>
+  </table>
+  <p class="tiny muted" style="margin:7pt 0 0">
+    Estimasi durasi adalah hari kerja efektif. Dalam kalender, pengerjaan diperkirakan 2–3 minggu
+    tergantung jadwal dan kecepatan UAT. Rincian scope ada di halaman berikut.
+  </p>
+</div>
+
+<div class="callout green">
+  <div class="callout-title">Prinsip pengerjaan</div>
+  <p>
+    Semua fitur mengikuti pola yang sudah ada di aplikasi: izin per role, validasi server,
+    migrasi SQL, dan tampilan yang konsisten dengan halaman kasir. Tidak ada hardcode untuk
+    jam kerja, toleransi, hari kerja, lokasi, atau radius — semuanya diatur admin dari UI.
+  </p>
+</div>
+
+<h2 class="section-title" style="margin-top:18pt">Kesepakatan yang sudah dikunci</h2>
+<p class="section-lead">Daftar ini menjadi dasar scope. Hal-hal di luar daftar ini dianggap perubahan scope.</p>
+
+<table class="spec-table">
+  <tbody>
+    <tr>
+      <td>Absensi</td>
+      <td>Jam masuk, toleransi, hari kerja, lokasi, dan radius diatur admin. Check-in saja (belum check-out). Telat dihitung per hari setelah jam masuk + toleransi. Rekap bulanan: jumlah hari telat, total menit telat, dan tanggal-tanggalnya.</td>
+    </tr>
+    <tr>
+      <td>Ketidakhadiran</td>
+      <td>Karyawan bisa mengajukan izin, sakit, cuti, atau lainnya. Admin menyetujui/menolak. Koreksi lupa absen diajukan karyawan, lalu admin approve/reject. Admin tidak mengedit record absensi secara langsung.</td>
+    </tr>
+    <tr>
+      <td>GPS &amp; selfie</td>
+      <td>GPS wajib aktif. Akurasi buruk tidak otomatis ditolak selama masih dalam batas radius + toleransi akurasi; record diberi tanda “perlu dicek”. Selfie wajib dari kamera depan live, bukan galeri. Foto dikompres dan disimpan 45 hari.</td>
+    </tr>
+    <tr>
+      <td>Login karyawan</td>
+      <td>Akun yang hanya punya izin absensi langsung diarahkan ke <strong>/absen</strong>. Karyawan hanya bisa melihat riwayat absensinya sendiri.</td>
+    </tr>
+    <tr>
+      <td>Hapus menu</td>
+      <td>Hard delete permanen, hanya untuk menu yang sudah nonaktif. Pemegang <strong>menu.manage</strong> dan superadmin boleh menghapus. Diblokir kalau menu masih dipakai transaksi <strong>pending_review</strong>. Riwayat transaksi confirmed aman karena memakai snapshot.</td>
+    </tr>
+    <tr>
+      <td>Audit log</td>
+      <td>Izin baru <strong>audit.view</strong> yang bisa diberikan ke role mana pun. Fokus v1: transaksi dan item transaksi. Perubahan item memakai semantic diff. Retensi 45 hari. Ekspor CSV. Tanpa IP/user-agent dan tanpa notifikasi real-time.</td>
+    </tr>
+    <tr>
+      <td>Laporan bulanan</td>
+      <td>Semua menu aktif termasuk yang penjualannya 0, plus menu nonaktif yang masih terjual di bulan itu. Top 5 tetap jadi highlight. Ekspor Excel 3 sheet: Ringkasan, Harian, Menu. Hanya laporan bulanan, belum harian.</td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="callout gold avoid">
+  <div class="callout-title">Asumsi yang dipakai</div>
+  <ul class="two-col-list">
+    <li>Satu lokasi warung, zona waktu Asia/Jakarta.</li>
+    <li>Satu check-in per karyawan per hari.</li>
+    <li>Tidak ada shift malam yang melewati tengah malam.</li>
+    <li>Admin adalah pemegang izin <strong>attendance.manage</strong>.</li>
+    <li>Persetujuan izin/sakit/cuti juga lewat admin.</li>
+    <li>Surat dokter/lampiran belum termasuk di v1.</li>
+    <li>Jam absensi memakai jam server, bukan jam HP.</li>
+    <li>Google Maps hanya berupa tautan, bukan peta embed.</li>
+  </ul>
+</div>
+
+<div class="footer-note">
+  Dokumen ini merangkum scope yang disepakati. Perubahan di luar scope akan diestimasi ulang
+  sebelum dikerjakan.
+</div>
+
+<!-- ============================================================ -->
+<!-- FITUR 1 -->
+<!-- ============================================================ -->
+<section class="feature">
+  <div class="feature-head">
+    <div class="section-kicker">Fitur 01 · Operasional</div>
+    <h2 class="section-title"><span class="feature-no">01</span>Absensi karyawan</h2>
+    <p class="section-lead">
+      Karyawan absen dari HP dengan selfie kamera depan dan lokasi GPS. Owner bisa melihat
+      siapa yang telat hari ini dan berapa kali telat dalam sebulan, tanpa menghitung manual
+      dari buku absen.
+    </p>
+  </div>
+
+  <h3>Tujuan</h3>
+  <ul>
+    <li>Mengganti pencatatan absensi manual dengan catatan digital yang punya bukti foto dan lokasi.</li>
+    <li>Memberi owner data telat per karyawan per bulan untuk bahan pertimbangan pemotongan gaji.</li>
+    <li>Menyediakan jalur izin/sakit/cuti dan koreksi lupa absen yang tetap terkontrol.</li>
+  </ul>
+
+  <h3>Peran dan izin</h3>
+  <table class="spec-table">
+    <thead>
+      <tr><th style="width:26%">Peran</th><th>Izin &amp; kemampuan</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Karyawan</td>
+        <td><strong>attendance.use</strong> — absen masuk, mengajukan koreksi lupa absen, mengajukan izin/sakit/cuti, melihat riwayat absensi sendiri.</td>
+      </tr>
+      <tr>
+        <td>Admin absensi</td>
+        <td><strong>attendance.manage</strong> — mengatur jam kerja, toleransi, hari kerja, lokasi, radius; melihat semua absensi; menyetujui/menolak koreksi dan ketidakhadiran; melihat rekap bulanan semua karyawan.</td>
+      </tr>
+      <tr>
+        <td>Superadmin</td>
+        <td>Otomatis memiliki semua izin di atas.</td>
+      </tr>
+    </tbody>
+  </table>
+  <p class="small muted">
+    Owner membuat akun karyawan lewat <strong>/setup/users</strong> dan memilih role
+    <strong>Karyawan Absensi</strong>. Role contoh ini di-seed, tapi nama dan izinnya tetap
+    bisa diubah lewat <strong>/setup/roles</strong>.
+  </p>
+
+  <h3>Alur karyawan</h3>
+  <div class="grid-2">
+    <div class="card">
+      <div class="label">Absen masuk</div>
+      <ol>
+        <li>Login. Jika akun hanya punya izin absensi, langsung masuk ke <strong>/absen</strong>.</li>
+        <li>Tekan <strong>Absen Masuk</strong>. Browser meminta izin lokasi.</li>
+        <li>Kamera depan terbuka. Foto diambil langsung dari kamera, bukan galeri.</li>
+        <li>Foto dikompres di HP, lalu dikirim bersama koordinat dan akurasi GPS.</li>
+        <li>Server memakai jam WIB, menghitung jarak, dan menentukan status telat.</li>
+        <li>Hasil tampil: tepat waktu, terlambat berapa menit, atau di luar radius.</li>
+      </ol>
+    </div>
+    <div class="card">
+      <div class="label">Riwayat &amp; pengajuan</div>
+      <ul>
+        <li><strong>Riwayat saya</strong> — daftar absensi sendiri per bulan, lengkap dengan jam masuk, status, dan menit telat.</li>
+        <li><strong>Ajukan koreksi</strong> — untuk lupa absen: pilih tanggal, isi jam masuk yang benar, dan alasan.</li>
+        <li><strong>Ajukan ketidakhadiran</strong> — pilih jenis, tanggal mulai/selesai, dan alasan.</li>
+        <li>Semua pengajuan punya status: menunggu, disetujui, atau ditolak.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>Alur admin</h3>
+  <ul>
+    <li><strong>Pengaturan absensi</strong> — atur jam masuk, toleransi, hari kerja, koordinat warung, dan radius. Bisa diubah kapan saja tanpa deploy.</li>
+    <li><strong>Absensi hari ini</strong> — daftar karyawan yang sudah absen, jam masuk, status tepat waktu / warning toleransi / telat, jarak, dan tanda “perlu dicek” kalau akurasi GPS rendah.</li>
+    <li><strong>Antrian koreksi</strong> — setujui atau tolak pengajuan lupa absen, dengan catatan.</li>
+    <li><strong>Antrian ketidakhadiran</strong> — setujui atau tolak izin/sakit/cuti.</li>
+    <li><strong>Rekap bulanan</strong> — pilih bulan dan karyawan: jumlah hari telat, total menit telat, daftar tanggal, jam masuk, dan menit telat. Nominal potongan gaji tidak dihitung sistem; owner memutuskan sendiri.</li>
+  </ul>
+
+  <h3>Aturan perhitungan telat</h3>
+  <div class="formula">
+    <span class="c">menit_setelah_masuk</span> = ceil((check_in − shift_start) / 1 menit)<br>
+    <span class="c">telat</span> = menit_setelah_masuk &gt; toleransi<br>
+    <span class="c">menit_telat</span> = telat ? menit_setelah_masuk : 0<br>
+    <span class="c">warning</span> = !telat &amp;&amp; menit_setelah_masuk &gt; 0<br><br>
+    Contoh: shift 09:00, toleransi 10 menit.<br>
+    09:05 → tidak telat, warning 5 menit (masih dalam toleransi).<br>
+    09:12 → telat 12 menit (bukan 2 menit).
+  </div>
+  <p class="small muted">
+    Telat hanya dihitung pada hari kerja yang diatur admin. Absen di hari libur tetap dicatat,
+    tapi tidak dihitung sebagai telat. Warning toleransi bukan telat dan tidak masuk rekap
+    bulanan. Jam yang dipakai adalah jam server, bukan jam HP.
+  </p>
+
+  <h3>Pengaturan yang bisa diubah admin</h3>
+  <table class="spec-table compact">
+    <thead>
+      <tr><th style="width:32%">Pengaturan</th><th style="width:28%">Default</th><th>Keterangan</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Jam masuk</td><td>09:00 WIB</td><td>Bisa diubah kapan saja.</td></tr>
+      <tr><td>Toleransi</td><td>10 menit</td><td>Batas bebas telat setelah jam masuk.</td></tr>
+      <tr><td>Hari kerja</td><td>Senin–Sabtu</td><td>Bisa pilih hari; hari lain tidak dihitung telat.</td></tr>
+      <tr><td>Koordinat warung</td><td>Diisi owner</td><td>Tombol “Gunakan lokasi saya” saat mengatur.</td></tr>
+      <tr><td>Radius</td><td>150 meter</td><td>Cukup longgar untuk GPS dalam ruangan.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>GPS, lokasi, dan selfie</h3>
+  <div class="grid-2">
+    <div class="card">
+      <div class="label">Lokasi</div>
+      <ul>
+        <li>GPS wajib aktif. Kalau izin lokasi ditolak, absen tidak bisa dikirim.</li>
+        <li>Jarak dihitung di server memakai koordinat warung dan koordinat karyawan.</li>
+        <li>Akurasi GPS ikut disimpan. Akurasi &gt; 100 m tidak otomatis menolak; record ditandai <strong>perlu dicek</strong>.</li>
+        <li>Kalau jarak jelas di luar radius, absen ditolak dan karyawan melihat jarak serta akurasinya.</li>
+        <li>Tidak ada reverse geocoding. Lokasi ditampilkan sebagai koordinat, jarak, dan tautan Google Maps.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="label">Selfie</div>
+      <ul>
+        <li>Kamera depan live (<em>getUserMedia</em>), tanpa pilihan galeri.</li>
+        <li>Foto dikompres di browser: sisi terpanjang maksimal 1024 px, target ukuran ± 300 KB.</li>
+        <li>Disimpan di bucket privat <strong>attendance</strong>, bukan bucket nota.</li>
+        <li>Hanya karyawan pemilik dan admin yang bisa melihat.</li>
+        <li>Foto dihapus otomatis setelah 45 hari; record absensinya tetap ada.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>Koreksi kehadiran &amp; ketidakhadiran</h3>
+  <table class="spec-table compact">
+    <thead>
+      <tr><th style="width:24%">Jenis</th><th>Alur</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Koreksi lupa absen</td>
+        <td>Karyawan pilih tanggal + jam masuk yang benar + alasan → admin setujui/tolak. Jika disetujui, record absensi dibuat/diperbarui dan status telat dihitung ulang. Admin tidak bisa langsung mengedit record; hanya menyetujui atau menolak pengajuan.</td>
+      </tr>
+      <tr>
+        <td>Izin</td>
+        <td>Karyawan ajukan tanggal + alasan → admin setujui/tolak. Muncul di rekap, tidak dihitung telat.</td>
+      </tr>
+      <tr>
+        <td>Sakit</td>
+        <td>Sama seperti izin. Lampiran surat dokter belum termasuk di v1.</td>
+      </tr>
+      <tr>
+        <td>Cuti</td>
+        <td>Sama seperti izin, dengan rentang tanggal.</td>
+      </tr>
+      <tr>
+        <td>Lainnya</td>
+        <td>Untuk keperluan mendadak; tetap butuh alasan dan persetujuan admin.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>Data yang disimpan</h3>
+  <ul class="two-col-list small">
+    <li><strong>attendance_settings</strong> — jam masuk, toleransi, hari kerja, koordinat, radius.</li>
+    <li><strong>attendance_records</strong> — user, tanggal, jam masuk, lat/lng, akurasi, jarak, foto, status telat, menit telat, sumber.</li>
+    <li><strong>attendance_corrections</strong> — pengajuan koreksi + status persetujuan.</li>
+    <li><strong>attendance_absences</strong> — pengajuan izin/sakit/cuti + status persetujuan.</li>
+    <li><strong>Bucket attendance</strong> — foto selfie, privat, retensi 45 hari.</li>
+    <li><strong>Cron cleanup</strong> — hapus foto &gt; 45 hari dan record audit &gt; 45 hari.</li>
+  </ul>
+
+  <h3>Kriteria selesai</h3>
+  <ul class="checklist">
+    <li>Akun dengan hanya izin absensi diarahkan ke <strong>/absen</strong> dan tidak bisa membuka halaman kasir/laporan.</li>
+    <li>Absen berhasil dengan selfie kamera depan + GPS, dan ditolak kalau GPS tidak aktif atau jarak jelas di luar radius.</li>
+    <li>Admin bisa mengubah jam masuk, toleransi, hari kerja, koordinat, dan radius dari UI.</li>
+    <li>Check-in setelah jam masuk tetapi masih dalam toleransi menampilkan warning, bukan status telat.</li>
+    <li>Rekap bulanan menampilkan jumlah hari telat, total menit telat, dan daftar tanggal dengan benar; warning toleransi tidak ikut dihitung.</li>
+    <li>Koreksi dan ketidakhadiran bisa diajukan karyawan dan disetujui/ditolak admin.</li>
+    <li>Foto selfie terhapus otomatis setelah 45 hari.</li>
+    <li>Berjalan di Chrome Android dan Safari iOS terbaru.</li>
+  </ul>
+
+  <div class="callout brick">
+    <div class="callout-title">Batasan v1</div>
+    <p>
+      Belum ada check-out atau hitung jam kerja. Belum ada potongan gaji otomatis. Belum ada
+      face recognition/liveness selain kamera live. Browser tidak bisa menjamin anti-fake GPS
+      100%; server hanya memvalidasi koordinat, akurasi, dan radius. Belum ada peta embed,
+      reverse geocoding, multi-lokasi, atau lampiran surat dokter.
+    </p>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!-- FITUR 2 -->
+<!-- ============================================================ -->
+<section class="feature">
+  <div class="feature-head">
+    <div class="section-kicker">Fitur 02 · Menu master</div>
+    <h2 class="section-title"><span class="feature-no">02</span>Hapus permanen menu</h2>
+    <p class="section-lead">
+      Menu yang sudah tidak dijual bisa dibersihkan dari master, bukan hanya disembunyikan.
+      Riwayat transaksi tetap utuh karena nama dan harga sudah dibekukan saat transaksi dibuat.
+    </p>
+  </div>
+
+  <h3>Perilaku yang disepakati</h3>
+  <table class="spec-table">
+    <tbody>
+      <tr><td>Syarat hapus</td><td>Menu harus <strong>nonaktif</strong> dulu. Tombol hapus permanen hanya muncul/aktif untuk menu nonaktif. Backend juga menolak kalau menu masih aktif.</td></tr>
+      <tr><td>Siapa yang boleh</td><td>Pemegang izin <strong>menu.manage</strong> dan superadmin.</td></tr>
+      <tr><td>Konfirmasi</td><td>Dialog menampilkan nama menu, kategori, harga, jumlah chip, dan jumlah pemakaian di transaksi. Tidak perlu mengetik nama menu.</td></tr>
+      <tr><td>Diblokir jika</td><td>Menu masih dipakai di transaksi berstatus <strong>pending_review</strong> yang belum dihapus. Pesan error menyebut jumlah draft yang menahan.</td></tr>
+      <tr><td>Efek hard delete</td><td>Baris menu dihapus permanen. Chip ikut terhapus. Di transaksi lama, <strong>menu_id</strong> menjadi NULL, tetapi <strong>menu_name_snapshot</strong>, harga, qty, dan chip snapshot tetap ada.</td></tr>
+      <tr><td>Riwayat &amp; laporan</td><td>Tidak berubah. Laporan memakai snapshot, bukan join ke menu master.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Alur di UI</h3>
+  <ol>
+    <li>Owner membuka <strong>/menu</strong>, memilih menu, lalu menonaktifkan.</li>
+    <li>Setelah nonaktif, tombol <strong>Hapus permanen</strong> muncul.</li>
+    <li>Dialog konfirmasi menampilkan dampak: chip yang ikut terhapus dan jumlah pemakaian.</li>
+    <li>Jika aman, menu dihapus. Daftar menu langsung diperbarui.</li>
+    <li>Kalau ada kasir lain yang masih memegang menu itu di keranjang POS, server menolak dengan pesan “menu sudah tidak tersedia” dan kasir tinggal refresh.</li>
+  </ol>
+
+  <h3>Kriteria selesai</h3>
+  <ul class="checklist">
+    <li>Menu aktif tidak bisa dihapus; harus dinonaktifkan dulu.</li>
+    <li>Menu nonaktif bisa dihapus permanen oleh <strong>menu.manage</strong> atau superadmin.</li>
+    <li>Menu yang masih dipakai draft <strong>pending_review</strong> tidak bisa dihapus.</li>
+    <li>Transaksi confirmed lama tetap menampilkan nama, harga, qty, dan chip yang sama.</li>
+    <li>Tidak ada menu “hantu” yang muncul lagi di POS setelah dihapus.</li>
+  </ul>
+</section>
+
+<!-- ============================================================ -->
+<!-- FITUR 3 -->
+<!-- ============================================================ -->
+<section class="feature">
+  <div class="feature-head">
+    <div class="section-kicker">Fitur 03 · Kontrol internal</div>
+    <h2 class="section-title"><span class="feature-no">03</span>Audit log transaksi</h2>
+    <p class="section-lead">
+      Jejak perubahan transaksi: siapa yang membuat, mengubah, menghapus item, menandai lunas,
+      atau menghapus transaksi. Fokus v1 adalah transaksi dan itemnya — bagian yang paling
+      rawan diubah saat shift berjalan.
+    </p>
+  </div>
+
+  <h3>Yang dicatat</h3>
+  <table class="spec-table">
+    <thead>
+      <tr><th style="width:30%">Kejadian</th><th>Isi catatan</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Transaksi dibuat</td><td>Header transaksi + daftar item saat dibuat. Termasuk sumber POS atau OCR.</td></tr>
+      <tr><td>Transaksi diubah</td><td>Sebelum/sesudah untuk field yang berubah: nama pelanggan, meja, total tulisan, bungkus, status, lunas/batal lunas.</td></tr>
+      <tr><td>Item ditambah</td><td>Menu, qty, harga, chip, catatan, dan siapa yang menambah.</td></tr>
+      <tr><td>Item diubah</td><td>Sebelum/sesudah: menu, qty, harga snapshot, chip, catatan.</td></tr>
+      <tr><td>Item dihapus</td><td>Salinan lengkap item yang hilang: nama menu, qty, harga, chip, catatan. Ini yang paling penting untuk kasus owner.</td></tr>
+      <tr><td>Transaksi dihapus / dipulihkan</td><td>Waktu soft-delete dan restore, siapa pelakunya.</td></tr>
+      <tr><td>Lunas / batal lunas</td><td>Perubahan <strong>paid_at</strong>, siapa yang menandai.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Perubahan teknis penting: semantic diff item</h3>
+  <p>
+    Saat ini, edit transaksi menghapus <em>semua</em> item lalu memasukkan ulang semuanya.
+    Kalau audit dipasang apa adanya, satu kali ubah qty akan tercatat sebagai “semua item
+    dihapus”. Karena itu, alur edit akan diubah menjadi <strong>diff</strong>:
+  </p>
+  <div class="grid-2">
+    <div class="card">
+      <div class="label">Sebelum</div>
+      <p class="small">DELETE semua item → INSERT semua item baru. Audit akan banjir dan sulit dibaca.</p>
+    </div>
+    <div class="card">
+      <div class="label">Sesudah</div>
+      <p class="small">UPDATE item yang berubah, DELETE item yang benar-benar dihapus, INSERT item baru. Perilaku dari sisi kasir tetap sama, tapi audit jadi masuk akal.</p>
+    </div>
+  </div>
+
+  <h3>Cara kerja</h3>
+  <ul>
+    <li>Audit ditulis otomatis oleh trigger database pada tabel <strong>transactions</strong> dan <strong>transaction_items</strong>.</li>
+    <li>Perubahan lewat aplikasi maupun PostgREST tetap tercatat, karena trigger berada di database.</li>
+    <li>Pelaku diambil dari sesi login (<strong>auth.uid()</strong>) dan disimpan sebagai user_id + nama snapshot. Cron/system tidak punya user → dicatat sebagai <strong>Sistem</strong>.</li>
+    <li>Tidak ada IP address atau user-agent. Sesuai permintaan, cukup user.</li>
+    <li>Audit tidak bisa diedit atau dihapus dari UI. Hanya baca dan ekspor.</li>
+  </ul>
+
+  <h3>Halaman audit</h3>
+  <div class="grid-2">
+    <div class="card">
+      <div class="label">Daftar</div>
+      <ul>
+        <li>Urut terbaru.</li>
+        <li>Filter tanggal, pelaku, jenis aksi, dan ID transaksi.</li>
+        <li>Ringkasan: waktu, pelaku, aksi, transaksi, jumlah item terdampak.</li>
+        <li>Tautan langsung ke detail transaksi.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="label">Detail</div>
+      <ul>
+        <li>Before/after per field.</li>
+        <li>Untuk item dihapus: nama menu, qty, harga, chip, catatan.</li>
+        <li>Tombol ekspor CSV mengikuti filter yang sedang aktif.</li>
+        <li>Izin: <strong>audit.view</strong>, bisa diberikan ke role mana pun.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>Contoh catatan</h3>
+  <table class="spec-table compact">
+    <thead>
+      <tr><th style="width:14%">Waktu</th><th style="width:18%">Pelaku</th><th style="width:20%">Aksi</th><th>Detail</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>14:32</td><td>Siti</td><td>Item dihapus</td><td>Ayam goreng ×2 · Rp 24.000 · catatan “tanpa sambal”</td></tr>
+      <tr><td>14:33</td><td>Siti</td><td>Total diubah</td><td>Rp 120.000 → Rp 96.000</td></tr>
+      <tr><td>14:35</td><td>Budi</td><td>Transaksi dihapus</td><td>#A-014 · soft-delete, bisa dipulihkan</td></tr>
+    </tbody>
+  </table>
+  <p class="tiny muted">Contoh tampilan, bukan data asli.</p>
+
+  <h3>Retensi &amp; batasan v1</h3>
+  <ul>
+    <li>Audit disimpan <strong>45 hari</strong>, lalu dihapus otomatis oleh cron cleanup yang sudah ada.</li>
+    <li>Fokus v1 hanya transaksi dan item transaksi. Menu, user/role, printer, dan absensi belum masuk audit.</li>
+    <li>Tidak ada notifikasi real-time saat item dihapus. Owner melihat di halaman audit.</li>
+    <li>Tidak ada tanda tangan digital atau hash anti-tamper; kontrolnya adalah akses baca yang ketat dan DB trigger.</li>
+  </ul>
+
+  <h3>Kriteria selesai</h3>
+  <ul class="checklist">
+    <li>Mengubah qty item menghasilkan catatan “item diubah”, bukan “semua item dihapus”.</li>
+    <li>Menghapus satu item menghasilkan catatan yang menyebut item tersebut secara spesifik.</li>
+    <li>Menandai lunas, menghapus transaksi, dan memulihkan transaksi tercatat dengan pelaku yang benar.</li>
+    <li>Pengguna dengan <strong>audit.view</strong> bisa membuka halaman audit; yang tidak punya tidak bisa.</li>
+    <li>Ekspor CSV mengikuti filter dan hanya berisi 45 hari terakhir.</li>
+    <li>Record audit otomatis hilang setelah 45 hari.</li>
+  </ul>
+</section>
+
+<!-- ============================================================ -->
+<!-- FITUR 4 -->
+<!-- ============================================================ -->
+<section class="feature">
+  <div class="feature-head">
+    <div class="section-kicker">Fitur 04 · Laporan</div>
+    <h2 class="section-title"><span class="feature-no">04</span>Laporan bulanan lengkap + Excel</h2>
+    <p class="section-lead">
+      Bukan cuma top 5. Owner bisa melihat semua menu, termasuk yang tidak laku, lalu
+      mengunduhnya sebagai Excel untuk dianalisis lebih lanjut.
+    </p>
+  </div>
+
+  <h3>Isi laporan</h3>
+  <div class="kpi-grid">
+    <div class="kpi"><div class="kpi-label">Total omzet</div><div class="kpi-value">Bulan berjalan</div></div>
+    <div class="kpi"><div class="kpi-label">Jumlah transaksi</div><div class="kpi-value">Confirmed</div></div>
+    <div class="kpi"><div class="kpi-label">Total qty</div><div class="kpi-value">Semua item</div></div>
+    <div class="kpi"><div class="kpi-label">Rata-rata / hari</div><div class="kpi-value">Omzet</div></div>
+    <div class="kpi"><div class="kpi-label">Rata-rata / transaksi</div><div class="kpi-value">Omzet</div></div>
+    <div class="kpi"><div class="kpi-label">Hari terbaik</div><div class="kpi-value">Tanggal + omzet</div></div>
+  </div>
+
+  <h3>Perbandingan &amp; breakdown</h3>
+  <ul>
+    <li><strong>Bulan sebelumnya</strong> — omzet, jumlah transaksi, dan qty; plus selisih persen.</li>
+    <li><strong>Breakdown kategori</strong> — makanan, nasi &amp; side, minuman, tanpa kategori.</li>
+    <li><strong>Top 5 menu</strong> tetap ditampilkan sebagai highlight di atas tabel lengkap.</li>
+  </ul>
+
+  <h3>Tabel semua menu</h3>
+  <p class="small">
+    <strong>Kolom:</strong> rank, nama menu, kategori, qty, omzet, kontribusi %, dan harga
+    rata-rata per unit. Tabel memuat semua menu aktif — termasuk yang penjualannya 0 —
+    ditambah menu nonaktif yang masih terjual di bulan itu.
+  </p>
+  <p class="small muted">
+    Menu yang sudah dihapus dari master tetap muncul kalau masih terjual di bulan tersebut,
+    memakai nama snapshot dan kategori “Tanpa kategori”.
+  </p>
+
+  <h3>Ekspor Excel</h3>
+  <p>Satu file <strong>.xlsx</strong> berisi tiga sheet:</p>
+  <table class="spec-table compact">
+    <thead>
+      <tr><th style="width:24%">Sheet</th><th>Isi</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Ringkasan</td><td>Bulan, total omzet, transaksi, qty, rata-rata/hari, rata-rata/transaksi, hari terbaik, perbandingan bulan sebelumnya, breakdown kategori.</td></tr>
+      <tr><td>Harian</td><td>Tanggal, jumlah transaksi, omzet per hari.</td></tr>
+      <tr><td>Menu</td><td>Rank, nama menu, kategori, qty, omzet, kontribusi %, harga rata-rata per unit.</td></tr>
+    </tbody>
+  </table>
+  <p class="small muted">
+    Nama file: <strong>laporan-bulanan-YYYY-MM.xlsx</strong>. Ekspor mengikuti bulan yang
+    sedang dipilih dan memakai izin <strong>reports.monthly.view</strong> yang sama.
+  </p>
+
+  <h3>Kriteria selesai</h3>
+  <ul class="checklist">
+    <li>Halaman bulanan menampilkan semua menu, bukan hanya 5.</li>
+    <li>Menu aktif dengan 0 penjualan ikut tampil; menu nonaktif yang terjual juga ikut.</li>
+    <li>Top 5 tetap ada sebagai highlight.</li>
+    <li>File Excel bisa diunduh dan berisi 3 sheet dengan angka yang sama dengan halaman.</li>
+    <li>Tidak ada data yang terpotong karena batas 1000 baris PostgREST; agregasi tetap di SQL.</li>
+    <li>Hanya laporan bulanan yang punya ekspor; laporan harian belum.</li>
+  </ul>
+</section>
+
+<!-- ============================================================ -->
+<!-- TIMELINE & TERMS -->
+<!-- ============================================================ -->
+<section class="feature">
+  <div class="feature-head">
+    <div class="section-kicker">Penutup</div>
+    <h2 class="section-title">Waktu, harga, dan ketentuan</h2>
+    <p class="section-lead">
+      Ringkasan komersial dan hal-hal yang perlu disiapkan sebelum pengerjaan dimulai.
+    </p>
+  </div>
+
+  <h3>Rincian pengerjaan</h3>
+  <table class="spec-table timeline-table">
+    <thead>
+      <tr>
+        <th style="width:7%">No</th>
+        <th style="width:47%">Fitur</th>
+        <th style="width:18%; text-align:center">Durasi</th>
+        <th style="width:28%; text-align:right">Harga</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>1</td><td>Absensi karyawan</td><td class="dur">5 hari</td><td class="harga">Rp 500.000</td></tr>
+      <tr><td>2</td><td>Hapus permanen menu</td><td class="dur">1 hari</td><td class="harga">Rp 50.000</td></tr>
+      <tr><td>3</td><td>Audit log transaksi</td><td class="dur">3 hari</td><td class="harga">Rp 150.000</td></tr>
+      <tr><td>4</td><td>Laporan bulanan + Excel</td><td class="dur">2 hari</td><td class="harga">Rp 100.000</td></tr>
+      <tr class="total"><td></td><td>Total</td><td class="dur">11 hari kerja</td><td class="harga">Rp 800.000</td></tr>
+    </tbody>
+  </table>
+  <p class="small muted">
+    Estimasi 11 hari kerja efektif. Dalam kalender, sekitar 2–3 minggu tergantung jadwal
+    pengerjaan, akses Supabase, dan kecepatan UAT owner. Harga sudah termasuk migrasi,
+    API, UI, dan pengujian manual.
+  </p>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="label">Yang termasuk</div>
+      <ul>
+        <li>Migrasi database &amp; storage bucket.</li>
+        <li>API route dengan validasi server.</li>
+        <li>Halaman UI dan penyesuaian navigasi/role.</li>
+        <li>Pengujian manual alur utama.</li>
+        <li>Deploy ke environment yang sudah ada.</li>
+        <li>Perbaikan bug dari fitur ini dalam 14 hari setelah live.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <div class="label">Yang tidak termasuk</div>
+      <ul>
+        <li>Biaya pihak ketiga di luar kuota yang ada.</li>
+        <li>Aplikasi Android/iOS native.</li>
+        <li>Integrasi payroll/potongan gaji otomatis.</li>
+        <li>Face recognition / liveness SDK.</li>
+        <li>Reverse geocoding atau peta embed.</li>
+        <li>Fitur di luar daftar pada dokumen ini.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>Yang perlu disiapkan</h3>
+  <ul class="scope-list">
+    <li>Akses Supabase (SQL editor/migrasi) dan izin deploy.</li>
+    <li>Data karyawan: nama dan akun login.</li>
+    <li>Titik koordinat warung dan radius yang diinginkan.</li>
+    <li>Jam masuk, toleransi, dan hari kerja final.</li>
+    <li>HP Android/iPhone untuk uji kamera dan GPS.</li>
+    <li>Waktu owner untuk UAT dan pengecekan hasil rekap.</li>
+  </ul>
+
+  <h3>Pembayaran &amp; perubahan scope</h3>
+  <ul class="scope-list">
+    <li>Pembayaran 50% di awal, 50% setelah UAT selesai.</li>
+    <li>Harga khusus teman; tarif normal di luar dokumen ini lebih tinggi.</li>
+    <li>Satu putaran revisi wajar selama masih dalam scope.</li>
+    <li>Permintaan di luar scope akan diestimasi ulang sebelum dikerjakan.</li>
+  </ul>
+
+  <p class="tiny muted" style="margin-top:10pt">
+    <strong>Pecel Lele Pak Pon</strong> · Penawaran fitur baru · 14 November 2026 · Versi 1.0.
+    Dokumen ini menjadi acuan scope.
+  </p>
+</section>
+
+</body>
+</html>

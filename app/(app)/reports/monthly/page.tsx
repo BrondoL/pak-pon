@@ -9,18 +9,21 @@ import {
 } from '@/lib/date';
 import { MonthlyChart } from '@/components/monthly-chart';
 import { requirePermission } from '@/lib/auth/session';
+import { sumItemQty, type MonthlyRpc } from '@/lib/report-types';
 
 export const dynamic = 'force-dynamic';
 
-type MonthlyRpc = {
-  total: number;
-  count: number;
-  by_day: { date: string; total: number; count: number }[];
-  top_items: { menu_name: string; qty: number; revenue: number }[];
-};
-
 function currentYm(): string {
   return currentBusinessDate().slice(0, 7);
+}
+
+function shiftYm(ym: string, delta: number): string {
+  const [yStr, mStr] = ym.split('-');
+  let y = Number(yStr);
+  let m = Number(mStr) + delta;
+  while (m < 1) { m += 12; y -= 1; }
+  while (m > 12) { m -= 12; y += 1; }
+  return `${y}-${String(m).padStart(2, '0')}`;
 }
 
 export default async function MonthlyReportPage({
@@ -32,15 +35,34 @@ export default async function MonthlyReportPage({
 
   const sp = await searchParams;
   const ym = (sp.ym && parseYm(sp.ym)) ?? currentYm();
+  const prevYm = shiftYm(ym, -1);
   const supabase = await getSupabaseServer();
 
-  const { start, end } = businessMonthRange(ym);
-  const { data } = await supabase.rpc('report_monthly', {
-    p_start: start,
-    p_end: end,
-    p_cutoff_hours: BUSINESS_DAY_CUTOFF_HOURS,
-  });
-  const stats = (data as MonthlyRpc | null) ?? { total: 0, count: 0, by_day: [], top_items: [] };
+  const range = businessMonthRange(ym);
+  const prevRange = businessMonthRange(prevYm);
+  const [{ data }, { data: prevData }] = await Promise.all([
+    supabase.rpc('report_monthly', {
+      p_start: range.start,
+      p_end: range.end,
+      p_cutoff_hours: BUSINESS_DAY_CUTOFF_HOURS,
+    }),
+    supabase.rpc('report_monthly', {
+      p_start: prevRange.start,
+      p_end: prevRange.end,
+      p_cutoff_hours: BUSINESS_DAY_CUTOFF_HOURS,
+    }),
+  ]);
+
+  const empty: MonthlyRpc = {
+    total: 0,
+    count: 0,
+    by_day: [],
+    top_items: [],
+    all_items: [],
+    by_category: [],
+  };
+  const stats = (data as MonthlyRpc | null) ?? empty;
+  const prevStats = (prevData as MonthlyRpc | null) ?? empty;
 
   const perDay = new Map(stats.by_day.map((d) => [d.date, d]));
   const daily = businessDatesInMonth(ym).map((date) => {
@@ -66,6 +88,14 @@ export default async function MonthlyReportPage({
           count={stats.count}
           daily={daily}
           topItems={stats.top_items}
+          allItems={stats.all_items}
+          byCategory={stats.by_category}
+          previous={{
+            total: prevStats.total,
+            count: prevStats.count,
+            qty: sumItemQty(prevStats.all_items),
+          }}
+          exportHref={`/api/reports/monthly/export?ym=${ym}`}
         />
       </Suspense>
     </div>

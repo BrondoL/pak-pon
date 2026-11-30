@@ -8,6 +8,8 @@ export type NavLink = {
 };
 
 export const NAV_LINKS: NavLink[] = [
+  { href: '/absen',        label: 'Absen',          permission: 'attendance.use' },
+  { href: '/absen/admin',  label: 'Kelola Absensi', permission: 'attendance.manage' },
   { href: '/scan',         label: 'Scan',    permission: 'scan.use' },
   { href: '/pos',          label: 'POS',     permission: 'pos.use' },
   { href: '/monitor',      label: 'Monitor', permission: 'monitor.use' },
@@ -34,10 +36,12 @@ export type SetupLink = {
 };
 
 export const SETUP_LINKS: SetupLink[] = [
-  { href: '/setup/printer/settings', label: 'Setting Printer', permission: 'setup.printer' },
-  { href: '/setup/ai-usage',         label: 'AI Usage',        permission: 'setup.ai_usage' },
-  { href: '/setup/users',            label: 'Akun & Pengguna', permission: 'superadmin' },
-  { href: '/setup/roles',            label: 'Role & Izin',     permission: 'superadmin' },
+  { href: '/setup/attendance',       label: 'Pengaturan Absensi', permission: 'attendance.manage' },
+  { href: '/setup/audit',            label: 'Audit Log',          permission: 'audit.view' },
+  { href: '/setup/printer/settings', label: 'Setting Printer',    permission: 'setup.printer' },
+  { href: '/setup/ai-usage',         label: 'AI Usage',           permission: 'setup.ai_usage' },
+  { href: '/setup/users',            label: 'Akun & Pengguna',    permission: 'superadmin' },
+  { href: '/setup/roles',            label: 'Role & Izin',        permission: 'superadmin' },
 ];
 
 export function visibleSetupLinks(actor: Actor | null): SetupLink[] {
