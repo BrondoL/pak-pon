@@ -370,4 +370,4 @@ Spec: `docs/superpowers/specs/2026-11-14-attendance-audit-menu-report-design.md`
 - [x] Cron cleanup: foto absensi 45 hari + audit log 45 hari.
 - [x] Verifikasi: `npm run test` 407 passed, `npm run lint`, `npm run build`; migrasi diuji di Postgres 18 sementara (syntax + RPC + trigger).
 
-**Catatan deploy:** migrasi 0049–0051 belum diterapkan ke database production. Jalankan berurutan sebelum deploy web.
+**Catatan deploy:** migrasi 0049–0051 sudah diterapkan ke database production pada 2026-11-30. UAT admin: `/setup/attendance`, `/absen/admin`, `/setup/audit`, `/reports/monthly`, ekspor Excel, ekspor CSV. Lokasi warung masih perlu diisi owner di `/setup/attendance`.
