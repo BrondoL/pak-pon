@@ -647,8 +647,10 @@ Route `GET /api/reports/monthly/export?ym=YYYY-MM`:
 ### 10.1 Navigasi dan redirect
 
 - `lib/nav-links.ts`:
-  - `NAV_LINKS`: tambah `{ href: '/absen', label: 'Absen', permission: 'attendance.use' }`.
+  - `NAV_LINKS`: tambah `{ href: '/absen', label: 'Absen', permission: 'attendance.use' }` dan `{ href: '/absen/admin', label: 'Kelola Absensi', permission: 'attendance.manage' }`.
+  - Urutan final: operasional (Scan, POS, Monitor, History, Laporan, Menu) dulu; Absensi di ujung kanan karena fitur pendukung.
   - `SETUP_LINKS`: tambah `{ href: '/setup/attendance', label: 'Pengaturan Absensi', permission: 'attendance.manage' }` dan `{ href: '/setup/audit', label: 'Audit Log', permission: 'audit.view' }`.
+  - Pengaturan dikelompokkan (Absensi, Transaksi, Sistem, Akses); user + keluar ada di dropdown akun.
 - `app/(app)/page.tsx`: sebelum render beranda, jika actor hanya punya izin absensi:
   - `attendance.use` → `redirect('/absen')`;
   - hanya `attendance.manage` → `redirect('/absen/admin')`.

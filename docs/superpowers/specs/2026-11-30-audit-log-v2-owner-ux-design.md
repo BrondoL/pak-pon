@@ -1,7 +1,7 @@
 # Audit Log v2 — Owner-Friendly UX — Design Spec
 
 **Tanggal:** 2026-11-30  
-**Status:** Diimplementasi 2026-11-30; UAT di Supabase production  
+**Status:** Diimplementasi & live di production 2026-11-30; UAT owner dengan Supri pending  
 **Tujuan:** Membuat audit log bisa dipahami owner non-IT tanpa membuka JSON atau memahami istilah database.
 
 ## 1. Masalah
@@ -257,9 +257,16 @@ Target: keempat jawaban terlihat tanpa membuka detail teknis dan tanpa bertanya 
 5. ✅ Penanda cetak (`printed_dapur_at`, `printed_minuman_at`) tidak diaudit — bukan perubahan isi pesanan.
 6. ⏳ UAT owner dengan akun Supri (superadmin sementara), lalu kembalikan role Supri.
 
-Catatan: baris audit yang dibuat **sebelum web baru di-deploy** masih berasal dari
-`replaceItems` lama (delete-all + insert-all), jadi bisa tampil sebagai tambah + hapus
-item yang sama. Setelah web baru live, edit item memakai diff dan kartu baru lebih bersih.
+Catatan deploy 2026-11-30:
+
+- Baris audit lama dari `replaceItems` delete-all + insert-all sudah dihapus
+  (490 baris sebelum deploy).
+- Update yang hanya menyentuh penanda cetak (`printed_dapur_at`,
+  `printed_minuman_at`) tidak lagi diaudit lewat migrasi `0052`; 18 baris
+  print-only lama juga dihapus.
+- 95 baris setelah deploy dipertahankan sebagai riwayat bersih.
+- Konsekuensi: aksi cetak tidak muncul di audit. Kalau nanti dibutuhkan, buat
+  event cetak terpisah, bukan “Ubah item”.
 
 ## 12. Risiko
 
