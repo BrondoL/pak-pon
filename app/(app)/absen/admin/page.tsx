@@ -47,6 +47,20 @@ export default async function AttendanceAdminPage({
   const { start, end } = wibMonthRange(ym);
   const supabase = await getSupabaseServer();
 
+  const { data: settingsRow, error: settingsError } = await supabase
+    .from('attendance_settings')
+    .select('id')
+    .eq('id', 1)
+    .maybeSingle();
+
+  if (settingsError || !settingsRow) {
+    return (
+      <p className="rounded-md border border-brick/30 bg-brick-faint px-3 py-2 text-sm text-brick-dark" role="alert">
+        Gagal memuat data absensi. Pastikan migrasi 0049 sudah dijalankan.
+      </p>
+    );
+  }
+
   const [employeesRes, todayRes, correctionsRes, absencesRes, reportRes] = await Promise.all([
     supabase.rpc('attendance_employee_list'),
     supabase

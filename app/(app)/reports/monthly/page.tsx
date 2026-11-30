@@ -9,7 +9,7 @@ import {
 } from '@/lib/date';
 import { MonthlyChart } from '@/components/monthly-chart';
 import { requirePermission } from '@/lib/auth/session';
-import { sumItemQty, type MonthlyRpc } from '@/lib/report-types';
+import { normalizeMonthlyRpc, sumItemQty } from '@/lib/report-types';
 
 export const dynamic = 'force-dynamic';
 
@@ -53,16 +53,8 @@ export default async function MonthlyReportPage({
     }),
   ]);
 
-  const empty: MonthlyRpc = {
-    total: 0,
-    count: 0,
-    by_day: [],
-    top_items: [],
-    all_items: [],
-    by_category: [],
-  };
-  const stats = (data as MonthlyRpc | null) ?? empty;
-  const prevStats = (prevData as MonthlyRpc | null) ?? empty;
+  const stats = normalizeMonthlyRpc(data);
+  const prevStats = normalizeMonthlyRpc(prevData);
 
   const perDay = new Map(stats.by_day.map((d) => [d.date, d]));
   const daily = businessDatesInMonth(ym).map((date) => {

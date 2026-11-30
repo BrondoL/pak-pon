@@ -11,7 +11,7 @@ import {
   currentBusinessDate,
   parseYm,
 } from '@/lib/date';
-import { sumItemQty, type MonthlyRpc } from '@/lib/report-types';
+import { normalizeMonthlyRpc, sumItemQty } from '@/lib/report-types';
 
 const QuerySchema = z.object({ ym: z.string().optional() });
 
@@ -81,12 +81,8 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: (error ?? prevError)?.message ?? 'report_failed' }, { status: 500 });
     }
 
-    const stats = (data as MonthlyRpc | null) ?? {
-      total: 0, count: 0, by_day: [], top_items: [], all_items: [], by_category: [],
-    };
-    const prevStats = (prevData as MonthlyRpc | null) ?? {
-      total: 0, count: 0, by_day: [], top_items: [], all_items: [], by_category: [],
-    };
+    const stats = normalizeMonthlyRpc(data);
+    const prevStats = normalizeMonthlyRpc(prevData);
 
     const perDay = new Map(stats.by_day.map((d) => [d.date, d]));
     const daily = businessDatesInMonth(ym).map((date) => {

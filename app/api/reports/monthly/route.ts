@@ -10,7 +10,7 @@ import {
   currentBusinessDate,
   BUSINESS_DAY_CUTOFF_HOURS,
 } from '@/lib/date';
-import type { MonthlyRpc } from '@/lib/report-types';
+import { normalizeMonthlyRpc } from '@/lib/report-types';
 
 const QuerySchema = z.object({ ym: z.string().optional() });
 
@@ -46,7 +46,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
-    const stats = data as MonthlyRpc;
+    const stats = normalizeMonthlyRpc(data);
     const perDay = new Map(stats.by_day.map((d) => [d.date, d]));
     const daily = businessDatesInMonth(ym).map((date) => {
       const v = perDay.get(date);
