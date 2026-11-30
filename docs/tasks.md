@@ -364,6 +364,7 @@ Spec: `docs/superpowers/specs/2026-11-14-attendance-audit-menu-report-design.md`
 - [x] Izin baru `attendance.use`, `attendance.manage`, `audit.view` + grup role `Absensi`.
 - [x] `/absen` (check-in selfie kamera depan + GPS, riwayat sendiri, koreksi, izin/sakit/cuti), `/absen/admin` (hari ini, approval, rekap), `/setup/attendance`.
 - [x] Hapus absensi dari daftar hari ini di `/absen/admin`: konfirmasi, hapus record + selfie, khusus `attendance.manage`.
+- [x] UX selfie: preview kamera cermin, panduan wajah, langkah Lokasi/Selfie/Kirim, pratinjau hasil, ambil ulang, lalu kirim.
 - [x] Redirect akun hanya-absensi ke `/absen` atau `/absen/admin`; nav & setup link.
 - [x] Hard delete menu hanya untuk menu nonaktif, blokir jika dipakai draft, dialog dampak + usage API.
 - [x] `replaceItems` jadi diff (update/delete/insert) agar audit tidak banjir; test `diffReplaceItems`.

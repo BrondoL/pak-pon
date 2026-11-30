@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -91,40 +92,35 @@ export function AttendanceCheckIn({
   const router = useRouter();
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
-  const [stage, setStage] = useState<'idle' | 'locating' | 'camera' | 'uploading'>('idle');
+  const previewUrlRef = useRef<string | null>(null);
+  const pendingFileRef = useRef<File | null>(null);
+  const [stage, setStage] = useState<'idle' | 'locating' | 'camera' | 'review' | 'uploading'>('idle');
   const [coords, setCoords] = useState<{ lat: number; lng: number; accuracy: number | null } | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   function stopCamera() {
     streamRef.current?.getTracks().forEach((t) => t.stop());
     streamRef.current = null;
+    if (videoRef.current) videoRef.current.srcObject = null;
+  }
+
+  function clearPreview() {
+    if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
+    previewUrlRef.current = null;
+    pendingFileRef.current = null;
+    setPreviewUrl(null);
   }
 
   useEffect(() => {
     return () => {
       streamRef.current?.getTracks().forEach((t) => t.stop());
+      if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
     };
   }, []);
 
-  async function start() {
+  async function openCamera() {
     setError(null);
-    setStage('locating');
-
-    let pos: GeolocationPosition;
-    try {
-      pos = await getPosition();
-    } catch (err) {
-      setStage('idle');
-      setError(err instanceof Error && err.message === 'gps_required' ? 'GPS tidak didukung browser ini.' : gpsErrorMessage(err));
-      return;
-    }
-
-    setCoords({
-      lat: pos.coords.latitude,
-      lng: pos.coords.longitude,
-      accuracy: Number.isFinite(pos.coords.accuracy) ? pos.coords.accuracy : null,
-    });
-
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: 'user' },
@@ -143,17 +139,48 @@ export function AttendanceCheckIn({
     }
   }
 
-  async function captureAndSubmit() {
+  async function start() {
+    setError(null);
+    setStage('locating');
+    clearPreview();
+
+    let pos: GeolocationPosition;
+    try {
+      pos = await getPosition();
+    } catch (err) {
+      setStage('idle');
+      setError(err instanceof Error && err.message === 'gps_required' ? 'GPS tidak didukung browser ini.' : gpsErrorMessage(err));
+      return;
+    }
+
+    setCoords({
+      lat: pos.coords.latitude,
+      lng: pos.coords.longitude,
+      accuracy: Number.isFinite(pos.coords.accuracy) ? pos.coords.accuracy : null,
+    });
+
+    await openCamera();
+  }
+
+  async function capturePhoto() {
     const video = videoRef.current;
     if (!video || !coords) return;
+    if (!video.videoWidth || !video.videoHeight) {
+      setError('Kamera belum siap. Tunggu sebentar lalu coba lagi.');
+      return;
+    }
+
     setError(null);
-    setStage('uploading');
     try {
       const canvas = document.createElement('canvas');
       canvas.width = video.videoWidth;
       canvas.height = video.videoHeight;
       const ctx = canvas.getContext('2d');
       if (!ctx) throw new Error('Kamera belum siap.');
+
+      // Mirror hasil capture supaya sama dengan preview cermin.
+      ctx.translate(canvas.width, 0);
+      ctx.scale(-1, 1);
       ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
 
       const blob = await new Promise<Blob | null>((resolve) =>
@@ -164,8 +191,31 @@ export function AttendanceCheckIn({
       const raw = new File([blob], 'selfie.jpg', { type: 'image/jpeg' });
       const compressed = await compressSelfie(raw);
 
+      clearPreview();
+      pendingFileRef.current = compressed;
+      const url = URL.createObjectURL(compressed);
+      previewUrlRef.current = url;
+      setPreviewUrl(url);
+      stopCamera();
+      setStage('review');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Gagal mengambil foto.');
+    }
+  }
+
+  async function retake() {
+    clearPreview();
+    await openCamera();
+  }
+
+  async function submit() {
+    const file = pendingFileRef.current;
+    if (!file || !coords) return;
+    setError(null);
+    setStage('uploading');
+    try {
       const form = new FormData();
-      form.append('photo', compressed);
+      form.append('photo', file);
       form.append('latitude', String(coords.lat));
       form.append('longitude', String(coords.lng));
       if (coords.accuracy !== null) form.append('accuracy', String(coords.accuracy));
@@ -186,6 +236,8 @@ export function AttendanceCheckIn({
       }
 
       stopCamera();
+      clearPreview();
+      setCoords(null);
       setStage('idle');
       toast.success(
         data.within_tolerance_warning
@@ -194,9 +246,17 @@ export function AttendanceCheckIn({
       );
       router.refresh();
     } catch (err) {
-      setStage('camera');
+      setStage('review');
       setError(err instanceof Error ? err.message : 'Gagal menyimpan absensi.');
     }
+  }
+
+  function cancel() {
+    stopCamera();
+    clearPreview();
+    setCoords(null);
+    setError(null);
+    setStage('idle');
   }
 
   if (todayRecord) {
@@ -237,6 +297,12 @@ export function AttendanceCheckIn({
   }
 
   const locationReady = settings.latitude !== null && settings.longitude !== null;
+  const step = stage === 'idle' || stage === 'locating' ? 1 : stage === 'camera' || stage === 'review' ? 2 : 3;
+  const steps: Array<{ n: number; label: string }> = [
+    { n: 1, label: 'Lokasi' },
+    { n: 2, label: 'Selfie' },
+    { n: 3, label: 'Kirim' },
+  ];
 
   return (
     <Card variant="paper" className="px-5 py-5">
@@ -244,7 +310,7 @@ export function AttendanceCheckIn({
         <div>
           <p className="text-[10px] uppercase tracking-[0.18em] text-clay">Absen masuk</p>
           <p className="mt-1 font-display text-2xl italic text-coal">
-            Selfie + lokasi, sekali tekan.
+            Ambil selfie, cek hasil, lalu kirim.
           </p>
           <p className="mt-1 text-xs text-coal-soft">
             Jam masuk {settings.shift_start.slice(0, 5)} WIB · toleransi {settings.tolerance_minutes} menit
@@ -256,6 +322,24 @@ export function AttendanceCheckIn({
           <div>GPS wajib aktif</div>
         </div>
       </div>
+
+      <ol className="mt-4 flex flex-wrap items-center gap-1.5" aria-label="Langkah absen">
+        {steps.map((s) => (
+          <li
+            key={s.n}
+            className={[
+              'rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em]',
+              step === s.n
+                ? 'bg-night text-ink'
+                : step > s.n
+                  ? 'bg-leaf/10 text-leaf'
+                  : 'border border-clay-soft text-clay',
+            ].join(' ')}
+          >
+            {s.n}. {s.label}
+          </li>
+        ))}
+      </ol>
 
       {!locationReady && (
         <p className="mt-4 rounded-md border border-mustard/40 bg-mustard-faint px-3 py-2 text-sm text-coal" role="alert">
@@ -269,35 +353,85 @@ export function AttendanceCheckIn({
         </p>
       )}
 
-      <div className="mt-4 flex flex-col items-start gap-3 sm:flex-row sm:items-center">
+      <div className={stage === 'camera' ? 'mt-4' : 'hidden'}>
+        <div className="relative mx-auto w-full max-w-sm overflow-hidden rounded-2xl border border-clay-soft bg-night">
+          <video
+            ref={videoRef}
+            autoPlay
+            playsInline
+            muted
+            className="aspect-[3/4] w-full -scale-x-100 object-cover"
+          />
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+            <div className="h-[62%] w-[58%] rounded-[50%] border-2 border-white/50" />
+          </div>
+          <p className="pointer-events-none absolute inset-x-0 bottom-3 text-center text-[11px] font-medium text-white/80">
+            Posisikan wajah di dalam lingkaran
+          </p>
+        </div>
+        <p className="mt-1.5 text-center text-[11px] text-clay">
+          Tampilan kamera dicerminkan seperti selfie.
+        </p>
+      </div>
+
+      {previewUrl && (stage === 'review' || stage === 'uploading') && (
+        <div className="relative mx-auto mt-4 w-full max-w-sm overflow-hidden rounded-2xl border border-clay-soft bg-night">
+          <Image
+            src={previewUrl}
+            alt="Pratinjau selfie"
+            width={480}
+            height={640}
+            unoptimized
+            className="aspect-[3/4] w-full object-cover"
+          />
+          {stage === 'uploading' && (
+            <div className="absolute inset-0 flex items-center justify-center bg-night/60 text-sm font-semibold text-ink">
+              Menyimpan absensi…
+            </div>
+          )}
+        </div>
+      )}
+
+      <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
         {stage === 'idle' && (
-          <Button onClick={start} disabled={!locationReady}>
-            Buka kamera & ambil lokasi
+          <Button size="lg" onClick={start} disabled={!locationReady} className="w-full sm:w-auto">
+            Mulai selfie
           </Button>
         )}
         {stage === 'locating' && (
-          <p className="text-sm text-clay" role="status">Mengambil lokasi…</p>
+          <>
+            <p className="text-sm text-clay" role="status">Mengambil lokasi…</p>
+            <Button variant="secondary" onClick={cancel}>Batal</Button>
+          </>
+        )}
+        {stage === 'camera' && (
+          <>
+            <Button size="lg" onClick={capturePhoto} className="w-full sm:w-auto">
+              Ambil foto
+            </Button>
+            <Button variant="secondary" onClick={cancel}>Batal</Button>
+          </>
+        )}
+        {stage === 'review' && (
+          <>
+            <Button size="lg" onClick={submit} className="w-full sm:w-auto">
+              Kirim absen
+            </Button>
+            <Button variant="secondary" onClick={retake}>Ambil ulang</Button>
+            <Button variant="ghost" onClick={cancel}>Batal</Button>
+          </>
         )}
         {stage === 'uploading' && (
           <p className="text-sm text-clay" role="status">Menyimpan absensi…</p>
         )}
-        {stage === 'camera' && (
-          <Button onClick={captureAndSubmit}>Ambil foto & absen</Button>
-        )}
-        {coords && stage !== 'idle' && (
-          <p className="text-xs text-clay">
-            Akurasi GPS ±{coords.accuracy !== null ? Math.round(coords.accuracy) : '?'} m
-            {coords.accuracy !== null && coords.accuracy > 100 ? ' · lokasi kurang presisi' : ''}
-          </p>
-        )}
       </div>
 
-      <video
-        ref={videoRef}
-        playsInline
-        muted
-        className={stage === 'camera' || stage === 'uploading' ? 'mt-4 w-full max-w-md rounded-2xl bg-black' : 'hidden'}
-      />
+      {coords && stage !== 'idle' && (
+        <p className="mt-3 text-xs text-clay">
+          Akurasi GPS ±{coords.accuracy !== null ? Math.round(coords.accuracy) : '?'} m
+          {coords.accuracy !== null && coords.accuracy > 100 ? ' · lokasi kurang presisi' : ''}
+        </p>
+      )}
     </Card>
   );
 }

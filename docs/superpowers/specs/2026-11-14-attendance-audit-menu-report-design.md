@@ -103,13 +103,14 @@ Catatan:
 2. Jika akun hanya punya izin absensi (`attendance.use` dan/atau `attendance.manage`), `app/(app)/page.tsx` mengarahkan ke:
    - `/absen` kalau punya `attendance.use`;
    - `/absen/admin` kalau hanya `attendance.manage`.
-3. Karyawan membuka `/absen`, menekan **Absen Masuk**.
-4. Browser meminta izin lokasi. GPS wajib aktif.
-5. Kamera depan live terbuka (`getUserMedia`, `facingMode: 'user'`). Tidak ada input galeri.
-6. Foto diambil ke canvas, dikompres di browser, lalu dikirim ke server bersama `lat`, `lng`, dan `accuracy`.
-7. Server memakai `now()` dan zona Asia/Jakarta, memvalidasi jarak, mengunggah foto, dan menyimpan record.
-8. UI menampilkan status: tepat waktu, terlambat N menit, atau ditolak karena di luar radius.
-9. Karyawan bisa melihat riwayat sendiri per bulan, mengajukan koreksi, dan mengajukan ketidakhadiran.
+3. Karyawan membuka `/absen`, menekan **Mulai selfie**.
+4. Browser meminta izin lokasi. GPS wajib aktif; indikator langkah menunjukkan Lokasi → Selfie → Kirim.
+5. Kamera depan live terbuka (`getUserMedia`, `facingMode: 'user'`) dan **preview dicerminkan** seperti selfie. Tidak ada input galeri.
+6. Foto diambil ke canvas (hasil juga dicerminkan), dikompres di browser, lalu ditampilkan sebagai pratinjau.
+7. Karyawan bisa **Ambil ulang** atau **Kirim absen**; baru setelah itu foto dikirim ke server bersama `lat`, `lng`, dan `accuracy`.
+8. Server memakai `now()` dan zona Asia/Jakarta, memvalidasi jarak, mengunggah foto, dan menyimpan record.
+9. UI menampilkan status: tepat waktu, terlambat N menit, atau ditolak karena di luar radius.
+10. Karyawan bisa melihat riwayat sendiri per bulan, mengajukan koreksi, dan mengajukan ketidakhadiran.
 
 ### 6.2 Alur admin
 
