@@ -34,9 +34,6 @@ export function UserMenu({
           <span className="max-w-[120px] truncate text-[11px] font-semibold text-ink">
             {displayName}
           </span>
-          <span className="max-w-[120px] truncate text-[9px] font-semibold uppercase tracking-[0.14em] text-ink-soft">
-            {roleLabel}
-          </span>
         </span>
         <svg
           viewBox="0 0 24 24"
