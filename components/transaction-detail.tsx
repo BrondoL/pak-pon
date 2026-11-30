@@ -19,8 +19,10 @@ import {
 } from '@/components/ui/alert-dialog';
 import { ReprintCard } from '@/components/reprint-card';
 import { ZoomableNotaImage } from '@/components/zoomable-nota-image';
+import { TransactionAuditTimeline } from '@/components/transaction-audit-timeline';
 import { formatRp } from '@/lib/currency';
 import type { PrinterSettings } from '@/lib/printer-settings';
+import type { AuditEventPayload } from '@/lib/audit-events-server';
 
 type Item = {
   id: string;
@@ -76,6 +78,7 @@ export function TransactionDetail({
   canEdit,
   canDelete,
   canMarkPaid,
+  auditEvents,
 }: {
   transaction: Transaction;
   items: Item[];
@@ -86,6 +89,8 @@ export function TransactionDetail({
   canDelete: boolean;
   /** `monitor.use` — kunci yang sama yang dipakai PATCH /api/transactions/[id] untuk body {paid}. */
   canMarkPaid: boolean;
+  /** undefined = user tidak punya `audit.view`; array = boleh melihat riwayat. */
+  auditEvents?: AuditEventPayload[];
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -98,6 +103,9 @@ export function TransactionDetail({
   const diff = mismatch ? transaction.handwritten_total! - total : 0;
   const isDraft = transaction.status === 'pending_review';
   const isPaid = !!transaction.paid_at;
+  const transactionLabel = transaction.daily_seq
+    ? `#A-${String(transaction.daily_seq).padStart(3, '0')}`
+    : 'Draft';
   const [paidDialogOpen, setPaidDialogOpen] = useState(false);
 
   async function handleTogglePaid(paid: boolean) {
@@ -414,6 +422,13 @@ export function TransactionDetail({
               </AlertDialog>
             )}
           </div>
+
+          {auditEvents !== undefined && (
+            <TransactionAuditTimeline
+              events={auditEvents}
+              transactionLabel={transactionLabel}
+            />
+          )}
         </div>
       </div>
     </div>

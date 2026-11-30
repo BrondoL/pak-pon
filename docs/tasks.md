@@ -367,11 +367,12 @@ Spec: `docs/superpowers/specs/2026-11-14-attendance-audit-menu-report-design.md`
 - [x] `replaceItems` jadi diff (update/delete/insert) agar audit tidak banjir; test `diffReplaceItems`.
 - [x] `/setup/audit`: filter, detail before/after, pagination, ekspor CSV.
 - [x] Audit log v2 ramah owner: grouping per transaksi (10 detik), kartu bahasa manusia, item dihapus tampil merah, detail teknis opsional, filter preset/cari, ringkasan sensitif. Spec: `docs/superpowers/specs/2026-11-30-audit-log-v2-owner-ux-design.md`.
+- [x] Timeline audit collapsible di detail transaksi (khusus `audit.view`), urut kronologis + link ke audit lengkap.
 - [x] Navbar: menu operasional dulu, Absensi di ujung kanan, pengaturan dikelompokkan, info user + keluar dalam dropdown.
 - [x] Audit cleanup 2026-11-30: 490 baris sebelum deploy dihapus, 18 baris print-only dihapus; 95 baris bersih dipertahankan.
 - [x] Laporan bulanan: semua menu (termasuk qty 0 dan menu nonaktif yang terjual), top 5, metrik tambahan, breakdown kategori.
 - [x] Ekspor Excel 3 sheet (`Ringkasan`, `Harian`, `Menu`) via `exceljs`.
 - [x] Cron cleanup: foto absensi 45 hari + audit log 45 hari.
-- [x] Verifikasi: `npm run test` 455 passed, `npm run lint`, `npm run build`; migrasi diuji di Postgres 18 sementara (syntax + RPC + trigger).
+- [x] Verifikasi: `npm run test` 456 passed, `npm run lint`, `npm run build`; migrasi diuji di Postgres 18 sementara (syntax + RPC + trigger).
 
 **Catatan deploy:** migrasi 0049–0052 sudah diterapkan ke database production pada 2026-11-30. UAT admin: `/setup/attendance`, `/absen/admin`, `/setup/audit`, `/reports/monthly`, ekspor Excel, ekspor CSV. Audit production dibersihkan dari baris lama/print-only. Lokasi warung masih perlu diisi owner di `/setup/attendance`.

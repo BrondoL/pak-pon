@@ -12,6 +12,7 @@ import {
 
 const CHUNK = 1000;
 const MAX_ROWS = 5000;
+const MAX_TRANSACTION_ROWS = 500;
 
 export type AuditEventSummary = {
   items_deleted: number;
@@ -47,6 +48,31 @@ async function fetchTransactionMeta(
     }
   }
   return map;
+}
+
+/**
+ * Riwayat satu transaksi untuk section collapsible di detail transaksi.
+ * Tidak memakai filter tanggal global: semua baris transaksi ini ikut,
+ * berapa pun umurnya selama masih dalam retensi 45 hari.
+ */
+export async function fetchAuditEventsForTransaction(
+  supabase: SupabaseServerClient,
+  transactionId: string,
+): Promise<AuditEventPayload[]> {
+  const { data, error } = await supabase
+    .from('audit_log')
+    .select('*')
+    .eq('transaction_id', transactionId)
+    .order('occurred_at', { ascending: true })
+    .order('id', { ascending: true })
+    .limit(MAX_TRANSACTION_ROWS);
+  if (error) throw error;
+
+  const rows = (data ?? []) as AuditRawRow[];
+  if (rows.length === 0) return [];
+
+  const txMeta = await fetchTransactionMeta(supabase, [transactionId]);
+  return groupAuditEvents(rows, txMeta).map(({ raw: _raw, ...event }) => event);
 }
 
 export async function fetchAuditEventsPage(

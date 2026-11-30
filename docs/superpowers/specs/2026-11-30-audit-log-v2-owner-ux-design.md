@@ -257,7 +257,8 @@ Target: keempat jawaban terlihat tanpa membuka detail teknis dan tanpa bertanya 
 3. ✅ Kartu event + filter baru di `/setup/audit`; JSON di balik “Lihat detail teknis”.
 4. ✅ CSV tetap lewat `/api/audit/export`.
 5. ✅ Penanda cetak (`printed_dapur_at`, `printed_minuman_at`) tidak diaudit — bukan perubahan isi pesanan.
-6. ⏳ UAT owner dengan akun Supri (superadmin sementara), lalu kembalikan role Supri.
+6. ✅ Timeline “Riwayat perubahan” collapsible di detail transaksi, khusus `audit.view`.
+7. ⏳ UAT owner dengan akun Supri (superadmin sementara), lalu kembalikan role Supri.
 
 Catatan deploy 2026-11-30:
 

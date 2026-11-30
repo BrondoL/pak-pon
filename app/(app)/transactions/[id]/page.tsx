@@ -4,6 +4,7 @@ import { getPrinterSettings } from '@/lib/printer-settings-server';
 import { TransactionDetail } from '@/components/transaction-detail';
 import { requirePermission, getCurrentActor } from '@/lib/auth/session';
 import { can } from '@/lib/permissions';
+import { fetchAuditEventsForTransaction } from '@/lib/audit-events-server';
 
 export const dynamic = 'force-dynamic';
 
@@ -66,6 +67,9 @@ export default async function TransactionPage({
   const scanPurged = !tx.scan_image_path && !!(tx as { scan_image_purged_at?: string | null }).scan_image_purged_at;
 
   const printerSettings = await getPrinterSettings();
+  const auditEvents = can(actor, 'audit.view')
+    ? await fetchAuditEventsForTransaction(supabase, id)
+    : undefined;
 
   return (
     <TransactionDetail
@@ -108,6 +112,7 @@ export default async function TransactionPage({
       canEdit={canEdit}
       canDelete={canDelete}
       canMarkPaid={canMarkPaid}
+      auditEvents={auditEvents}
     />
   );
 }
