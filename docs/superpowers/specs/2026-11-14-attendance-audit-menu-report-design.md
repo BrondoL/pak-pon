@@ -119,7 +119,7 @@ Catatan:
 - Tab Koreksi dan Ketidakhadiran menampilkan antrian **Menunggu** plus **Riwayat bulan ini** (disetujui/ditolak, alasan, catatan review).
 - Admin **hanya menyetujui/menolak** pengajuan dan **dapat menghapus record absensi** lewat dialog konfirmasi; foto selfie ikut dihapus. Admin tidak mengedit record secara langsung.
 - Rekap bulanan per karyawan hanya menampilkan ringkasan (hadir, telat, warning, total telat) + tombol **Lihat detail**.
-- Halaman detail `/absen/admin/karyawan/[userId]?ym=` menampilkan absensi harian, koreksi kehadiran, dan ketidakhadiran bulan itu, beserta status/alasan/catatan review.
+- Halaman detail `/absen/admin/karyawan/[userId]?ym=` menampilkan absensi harian, koreksi kehadiran, dan ketidakhadiran bulan itu, beserta status/alasan/catatan review. Tombol kembali membuka tab **Rekap bulanan** pada bulan yang sama.
 - Tidak ada perhitungan nominal potongan gaji.
 
 ### 6.3 Pengaturan (bukan hardcode)

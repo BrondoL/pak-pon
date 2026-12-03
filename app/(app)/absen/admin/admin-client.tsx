@@ -76,6 +76,7 @@ export function AttendanceAdminClient({
   today,
   ym,
   selectedDate,
+  initialTab = 'daily',
   dailyRecords,
   corrections,
   absences,
@@ -84,13 +85,14 @@ export function AttendanceAdminClient({
   today: string;
   ym: string;
   selectedDate: string;
+  initialTab?: Tab;
   dailyRecords: AttendanceRecord[];
   corrections: AttendanceCorrection[];
   absences: AttendanceAbsence[];
   report: AttendanceMonthlyReport;
 }) {
   const router = useRouter();
-  const [tab, setTab] = useState<Tab>('daily');
+  const [tab, setTab] = useState<Tab>(initialTab);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const pendingCorrections = corrections.filter((c) => c.status === 'pending');

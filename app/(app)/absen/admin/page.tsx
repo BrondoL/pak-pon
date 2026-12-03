@@ -38,7 +38,7 @@ function monthLabel(ym: string): string {
 export default async function AttendanceAdminPage({
   searchParams,
 }: {
-  searchParams: Promise<{ ym?: string; d?: string }>;
+  searchParams: Promise<{ ym?: string; d?: string; tab?: string }>;
 }) {
   await requirePermission('attendance.manage');
   const sp = await searchParams;
@@ -181,6 +181,7 @@ export default async function AttendanceAdminPage({
         today={today}
         ym={ym}
         selectedDate={selectedDate}
+        initialTab={sp.tab === 'report' ? 'report' : 'daily'}
         dailyRecords={dailyRecords}
         corrections={corrections}
         absences={absences}

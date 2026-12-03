@@ -135,7 +135,7 @@ export default async function AttendanceEmployeeDetailPage({
     <div className="space-y-6 md:space-y-8">
       <div>
         <Link
-          href={`/absen/admin?ym=${ym}`}
+          href={`/absen/admin?ym=${ym}&tab=report`}
           className="text-xs font-semibold text-clay hover:text-coal"
         >
           ‹ Kembali ke rekap

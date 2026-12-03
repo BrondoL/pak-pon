@@ -366,7 +366,7 @@ Spec: `docs/superpowers/specs/2026-11-14-attendance-audit-menu-report-design.md`
 - [x] Hapus absensi dari daftar harian di `/absen/admin`: konfirmasi, hapus record + selfie, khusus `attendance.manage`.
 - [x] Riwayat harian admin: pilih tanggal + navigasi hari, daftar absensi tanggal tersebut.
 - [x] Tab Koreksi/Ketidakhadiran menampilkan antrian pending + riwayat bulan ini (status, alasan, catatan review).
-- [x] Rekap bulanan per karyawan diringkas; halaman detail `/absen/admin/karyawan/[userId]` memuat absensi harian, koreksi, dan ketidakhadiran.
+- [x] Rekap bulanan per karyawan diringkas; halaman detail `/absen/admin/karyawan/[userId]` memuat absensi harian, koreksi, dan ketidakhadiran. Kembali langsung ke tab Rekap.
 - [x] UX selfie: preview kamera cermin, panduan wajah, langkah Lokasi/Selfie/Kirim, pratinjau hasil, ambil ulang, lalu kirim.
 - [x] Redirect akun hanya-absensi ke `/absen` atau `/absen/admin`; nav & setup link.
 - [x] Hard delete menu hanya untuk menu nonaktif, blokir jika dipakai draft, dialog dampak + usage API.
