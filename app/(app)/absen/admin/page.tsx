@@ -65,7 +65,6 @@ export default async function AttendanceAdminPage({
   const [
     employeesRes,
     dailyRes,
-    monthRes,
     pendingCorrectionsRes,
     pendingAbsencesRes,
     monthCorrectionsRes,
@@ -77,13 +76,6 @@ export default async function AttendanceAdminPage({
       .from('attendance_records')
       .select('*')
       .eq('attendance_date', selectedDate)
-      .order('check_in_at', { ascending: true }),
-    supabase
-      .from('attendance_records')
-      .select('*')
-      .gte('attendance_date', start)
-      .lt('attendance_date', end)
-      .order('attendance_date', { ascending: true })
       .order('check_in_at', { ascending: true }),
     supabase
       .from('attendance_corrections')
@@ -123,14 +115,6 @@ export default async function AttendanceAdminPage({
     photo_url: photoUrls.get(r.id) ?? null,
   }));
 
-  const monthRecords = (monthRes.data ?? []) as AttendanceRecord[];
-  const recordsByUser = new Map<string, AttendanceRecord[]>();
-  for (const record of monthRecords) {
-    const list = recordsByUser.get(record.user_id);
-    if (list) list.push(record);
-    else recordsByUser.set(record.user_id, [record]);
-  }
-
   const correctionsById = new Map<string, AttendanceCorrection>();
   for (const row of [
     ...((pendingCorrectionsRes.data ?? []) as AttendanceCorrection[]),
@@ -155,30 +139,7 @@ export default async function AttendanceAdminPage({
     employee_name: nameById.get(a.user_id) ?? a.user_id.slice(0, 8),
   }));
 
-  const approvedAbsencesByUser = new Map<string, AttendanceAbsence[]>();
-  for (const absence of (monthAbsencesRes.data ?? []) as AttendanceAbsence[]) {
-    if (absence.status !== 'approved') continue;
-    const list = approvedAbsencesByUser.get(absence.user_id);
-    if (list) list.push(absence);
-    else approvedAbsencesByUser.set(absence.user_id, [absence]);
-  }
-
-  const reportRaw = (reportRes.data ?? { employees: [] }) as AttendanceMonthlyReport;
-  const report: AttendanceMonthlyReport = {
-    employees: reportRaw.employees.map((employee) => ({
-      ...employee,
-      absences: (approvedAbsencesByUser.get(employee.user_id) ?? []).map((absence) => ({
-        id: absence.id,
-        type: absence.type,
-        start_date: absence.start_date,
-        end_date: absence.end_date,
-        status: absence.status,
-        reason: absence.reason,
-        reviewed_at: absence.reviewed_at,
-      })),
-      records: recordsByUser.get(employee.user_id) ?? [],
-    })),
-  };
+  const report = (reportRes.data ?? { employees: [] }) as AttendanceMonthlyReport;
 
   return (
     <div className="space-y-8">
@@ -218,6 +179,7 @@ export default async function AttendanceAdminPage({
 
       <AttendanceAdminClient
         today={today}
+        ym={ym}
         selectedDate={selectedDate}
         dailyRecords={dailyRecords}
         corrections={corrections}

@@ -74,6 +74,7 @@ function shiftDate(ymd: string, delta: number): string {
 
 export function AttendanceAdminClient({
   today,
+  ym,
   selectedDate,
   dailyRecords,
   corrections,
@@ -81,6 +82,7 @@ export function AttendanceAdminClient({
   report,
 }: {
   today: string;
+  ym: string;
   selectedDate: string;
   dailyRecords: AttendanceRecord[];
   corrections: AttendanceCorrection[];
@@ -413,104 +415,30 @@ export function AttendanceAdminClient({
               <p className="text-sm text-clay">Belum ada karyawan dengan izin absensi.</p>
             </Card>
           ) : (
-            report.employees.map((e) => {
-              const records = e.records ?? [];
-              return (
+            report.employees.map((e) => (
               <Card key={e.user_id} variant="paper" className="px-5 py-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <p className="font-display text-xl italic text-coal">{e.display_name}</p>
-                    <p className="mt-0.5 text-xs text-clay">
-                      Hadir {e.present_days} hari · warning {e.warning_days} hari
+                    <p className="mt-1 text-xs text-clay">
+                      Hadir {e.present_days} hari · telat {e.late_days} hari · warning {e.warning_days} hari
                     </p>
                   </div>
-                  <div className="flex gap-4 text-right">
-                    <div>
-                      <div className="text-[10px] uppercase tracking-[0.16em] text-clay">Hari telat</div>
-                      <div className="font-display text-2xl text-coal">{e.late_days}</div>
-                    </div>
-                    <div>
-                      <div className="text-[10px] uppercase tracking-[0.16em] text-clay">Total telat</div>
-                      <div className="font-display text-2xl text-coal">{formatMinutes(e.late_minutes)}</div>
-                    </div>
+                  <div className="text-right">
+                    <div className="text-[10px] uppercase tracking-[0.16em] text-clay">Total telat</div>
+                    <div className="font-display text-xl text-coal">{formatMinutes(e.late_minutes)}</div>
                   </div>
                 </div>
-
-                {e.late_dates.length > 0 && (
-                  <ul className="mt-3 flex flex-wrap gap-2">
-                    {e.late_dates.map((d) => (
-                      <li key={d.date} className="rounded-full bg-brick-faint px-2.5 py-1 text-[11px] text-brick-dark">
-                        {dateWib(d.date)} · {timeWib(d.check_in_at)} · {formatMinutes(d.late_minutes)}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-
-                {e.absences.length > 0 && (
-                  <ul className="mt-2 flex flex-wrap gap-2">
-                    {e.absences.map((a, idx) => (
-                      <li key={`${a.type}-${a.start_date}-${idx}`} className="max-w-xs rounded-lg bg-cream px-2.5 py-1.5 text-[11px] text-coal-soft">
-                        <span className="capitalize">{a.type} · {dateWib(a.start_date)}–{dateWib(a.end_date)}</span>
-                        {a.reason && (
-                          <span className="mt-0.5 block text-[10px] normal-case text-clay">
-                            “{a.reason}”
-                          </span>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-
-                <details className="group mt-3 border-t border-clay-soft/60 pt-3">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-xs font-semibold text-coal-soft marker:hidden [&::-webkit-details-marker]:hidden">
-                    <span>Riwayat harian · {records.length} hari</span>
-                    <svg
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.8"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      className="h-3.5 w-3.5 transition-transform group-open:rotate-180"
-                      aria-hidden
-                    >
-                      <path d="m6 9 6 6 6-6" />
-                    </svg>
-                  </summary>
-                  {records.length === 0 ? (
-                    <p className="mt-2 text-xs text-clay">Belum ada record absensi bulan ini.</p>
-                  ) : (
-                    <ul className="mt-2 divide-y divide-clay-soft/50">
-                      {records.map((r) => (
-                        <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                          <div>
-                            <Link
-                              href={`/absen/admin?d=${r.attendance_date}`}
-                              className="text-sm font-medium text-coal hover:text-brick"
-                            >
-                              {dateWib(r.attendance_date)}
-                            </Link>
-                            <div className="text-xs text-clay">
-                              Masuk {timeWib(r.check_in_at)} WIB
-                              {r.source === 'correction' ? ' · koreksi' : ''}
-                            </div>
-                          </div>
-                          <div className="flex items-center gap-2">
-                            {r.needs_review && (
-                              <span className="rounded-full bg-mustard-faint px-2.5 py-1 text-[11px] font-semibold text-mustard">
-                                Perlu dicek
-                              </span>
-                            )}
-                            {statusPill(r)}
-                          </div>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </details>
+                <div className="mt-3 flex justify-end border-t border-clay-soft/60 pt-3">
+                  <Link
+                    href={`/absen/admin/karyawan/${e.user_id}?ym=${ym}`}
+                    className="text-xs font-semibold text-brick hover:text-brick-dark"
+                  >
+                    Lihat detail →
+                  </Link>
+                </div>
               </Card>
-              );
-            })
+            ))
           )}
         </div>
       )}
