@@ -54,6 +54,16 @@ function statusPill(record: AttendanceRecord) {
   return <span className="rounded-full bg-leaf/10 px-2.5 py-1 text-[11px] font-semibold text-leaf">Tepat waktu</span>;
 }
 
+function requestStatus(status: 'pending' | 'approved' | 'rejected') {
+  if (status === 'approved') {
+    return { label: 'Disetujui', className: 'bg-leaf/10 text-leaf' };
+  }
+  if (status === 'rejected') {
+    return { label: 'Ditolak', className: 'bg-brick-faint text-brick-dark' };
+  }
+  return { label: 'Menunggu', className: 'bg-mustard-faint text-mustard' };
+}
+
 type Tab = 'daily' | 'corrections' | 'absences' | 'report';
 
 function shiftDate(ymd: string, delta: number): string {
@@ -81,6 +91,10 @@ export function AttendanceAdminClient({
   const [tab, setTab] = useState<Tab>('daily');
   const [busyId, setBusyId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const pendingCorrections = corrections.filter((c) => c.status === 'pending');
+  const historyCorrections = corrections.filter((c) => c.status !== 'pending');
+  const pendingAbsences = absences.filter((a) => a.status === 'pending');
+  const historyAbsences = absences.filter((a) => a.status !== 'pending');
 
   async function review(kind: 'corrections' | 'absences', id: string, status: 'approved' | 'rejected') {
     setBusyId(id);
@@ -132,8 +146,8 @@ export function AttendanceAdminClient({
 
   const tabs: Array<{ id: Tab; label: string; count?: number }> = [
     { id: 'daily', label: 'Harian', count: dailyRecords.length },
-    { id: 'corrections', label: 'Koreksi', count: corrections.length },
-    { id: 'absences', label: 'Ketidakhadiran', count: absences.length },
+    { id: 'corrections', label: 'Koreksi', count: pendingCorrections.length },
+    { id: 'absences', label: 'Ketidakhadiran', count: pendingAbsences.length },
     { id: 'report', label: 'Rekap bulanan' },
   ];
 
@@ -267,11 +281,11 @@ export function AttendanceAdminClient({
       {tab === 'corrections' && (
         <Card variant="paper" className="px-5 py-5">
           <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-clay">Menunggu persetujuan koreksi</p>
-          {corrections.length === 0 ? (
+          {pendingCorrections.length === 0 ? (
             <p className="mt-3 text-sm text-clay">Tidak ada pengajuan koreksi.</p>
           ) : (
             <ul className="mt-3 divide-y divide-clay-soft/60">
-              {corrections.map((c) => (
+              {pendingCorrections.map((c) => (
                 <li key={c.id} className="flex flex-wrap items-start justify-between gap-3 py-3">
                   <div>
                     <div className="font-medium text-coal">{c.employee_name ?? c.user_id.slice(0, 8)}</div>
@@ -292,17 +306,49 @@ export function AttendanceAdminClient({
               ))}
             </ul>
           )}
+
+          <div className="mt-4 border-t border-clay-soft/60 pt-3">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-clay">Riwayat bulan ini</p>
+            {historyCorrections.length === 0 ? (
+              <p className="mt-2 text-sm text-clay">Belum ada koreksi yang diproses bulan ini.</p>
+            ) : (
+              <ul className="mt-2 divide-y divide-clay-soft/50">
+                {historyCorrections.map((c) => {
+                  const status = requestStatus(c.status);
+                  return (
+                    <li key={c.id} className="flex flex-wrap items-start justify-between gap-3 py-2.5">
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-medium text-coal">{c.employee_name ?? c.user_id.slice(0, 8)}</span>
+                          <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${status.className}`}>
+                            {status.label}
+                          </span>
+                        </div>
+                        <div className="mt-0.5 text-xs text-clay">
+                          {dateWib(c.attendance_date)} · minta masuk {timeWib(c.requested_check_in_at)} WIB
+                        </div>
+                        <p className="mt-1 text-sm text-coal-soft">{c.reason}</p>
+                        {c.review_note && (
+                          <p className="mt-1 text-xs text-clay">Catatan: {c.review_note}</p>
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
         </Card>
       )}
 
       {tab === 'absences' && (
         <Card variant="paper" className="px-5 py-5">
           <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-clay">Menunggu persetujuan ketidakhadiran</p>
-          {absences.length === 0 ? (
+          {pendingAbsences.length === 0 ? (
             <p className="mt-3 text-sm text-clay">Tidak ada pengajuan ketidakhadiran.</p>
           ) : (
             <ul className="mt-3 divide-y divide-clay-soft/60">
-              {absences.map((a) => (
+              {pendingAbsences.map((a) => (
                 <li key={a.id} className="flex flex-wrap items-start justify-between gap-3 py-3">
                   <div>
                     <div className="font-medium capitalize text-coal">{a.employee_name ?? a.user_id.slice(0, 8)} · {a.type}</div>
@@ -323,6 +369,40 @@ export function AttendanceAdminClient({
               ))}
             </ul>
           )}
+
+          <div className="mt-4 border-t border-clay-soft/60 pt-3">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-clay">Riwayat bulan ini</p>
+            {historyAbsences.length === 0 ? (
+              <p className="mt-2 text-sm text-clay">Belum ada ketidakhadiran yang diproses bulan ini.</p>
+            ) : (
+              <ul className="mt-2 divide-y divide-clay-soft/50">
+                {historyAbsences.map((a) => {
+                  const status = requestStatus(a.status);
+                  return (
+                    <li key={a.id} className="flex flex-wrap items-start justify-between gap-3 py-2.5">
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-medium capitalize text-coal">
+                            {a.employee_name ?? a.user_id.slice(0, 8)} · {a.type}
+                          </span>
+                          <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${status.className}`}>
+                            {status.label}
+                          </span>
+                        </div>
+                        <div className="mt-0.5 text-xs text-clay">
+                          {dateWib(a.start_date)} – {dateWib(a.end_date)}
+                        </div>
+                        <p className="mt-1 text-sm text-coal-soft">{a.reason}</p>
+                        {a.review_note && (
+                          <p className="mt-1 text-xs text-clay">Catatan: {a.review_note}</p>
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
         </Card>
       )}
 
@@ -369,8 +449,13 @@ export function AttendanceAdminClient({
                 {e.absences.length > 0 && (
                   <ul className="mt-2 flex flex-wrap gap-2">
                     {e.absences.map((a, idx) => (
-                      <li key={`${a.type}-${a.start_date}-${idx}`} className="rounded-full bg-cream px-2.5 py-1 text-[11px] capitalize text-coal-soft">
-                        {a.type} · {dateWib(a.start_date)}–{dateWib(a.end_date)}
+                      <li key={`${a.type}-${a.start_date}-${idx}`} className="max-w-xs rounded-lg bg-cream px-2.5 py-1.5 text-[11px] text-coal-soft">
+                        <span className="capitalize">{a.type} · {dateWib(a.start_date)}–{dateWib(a.end_date)}</span>
+                        {a.reason && (
+                          <span className="mt-0.5 block text-[10px] normal-case text-clay">
+                            “{a.reason}”
+                          </span>
+                        )}
                       </li>
                     ))}
                   </ul>

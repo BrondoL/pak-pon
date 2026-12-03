@@ -73,7 +73,13 @@ export type AttendanceEmployeeReport = {
   late_minutes: number;
   warning_days: number;
   late_dates: AttendanceLateDate[];
-  absences: Pick<AttendanceAbsence, 'type' | 'start_date' | 'end_date' | 'status'>[];
+  absences: Array<
+    Pick<AttendanceAbsence, 'type' | 'start_date' | 'end_date' | 'status'> & {
+      id?: string;
+      reason?: string;
+      reviewed_at?: string | null;
+    }
+  >;
   /** Diisi halaman admin dari record bulan berjalan; RPC tidak mengembalikannya. */
   records?: AttendanceRecord[];
 };

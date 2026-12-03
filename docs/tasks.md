@@ -365,7 +365,8 @@ Spec: `docs/superpowers/specs/2026-11-14-attendance-audit-menu-report-design.md`
 - [x] `/absen` (check-in selfie kamera depan + GPS, riwayat sendiri, koreksi, izin/sakit/cuti), `/absen/admin` (riwayat harian, approval, rekap), `/setup/attendance`.
 - [x] Hapus absensi dari daftar harian di `/absen/admin`: konfirmasi, hapus record + selfie, khusus `attendance.manage`.
 - [x] Riwayat harian admin: pilih tanggal + navigasi hari, daftar absensi tanggal tersebut.
-- [x] Rekap bulanan per karyawan bisa dibuka untuk melihat riwayat harian bulan berjalan.
+- [x] Tab Koreksi/Ketidakhadiran menampilkan antrian pending + riwayat bulan ini (status, alasan, catatan review).
+- [x] Rekap bulanan per karyawan bisa dibuka untuk melihat riwayat harian bulan berjalan; alasan ketidakhadiran ikut tampil.
 - [x] UX selfie: preview kamera cermin, panduan wajah, langkah Lokasi/Selfie/Kirim, pratinjau hasil, ambil ulang, lalu kirim.
 - [x] Redirect akun hanya-absensi ke `/absen` atau `/absen/admin`; nav & setup link.
 - [x] Hard delete menu hanya untuk menu nonaktif, blokir jika dipakai draft, dialog dampak + usage API.

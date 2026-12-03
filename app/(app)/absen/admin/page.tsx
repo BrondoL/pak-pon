@@ -62,7 +62,16 @@ export default async function AttendanceAdminPage({
     );
   }
 
-  const [employeesRes, dailyRes, monthRes, correctionsRes, absencesRes, reportRes] = await Promise.all([
+  const [
+    employeesRes,
+    dailyRes,
+    monthRes,
+    pendingCorrectionsRes,
+    pendingAbsencesRes,
+    monthCorrectionsRes,
+    monthAbsencesRes,
+    reportRes,
+  ] = await Promise.all([
     supabase.rpc('attendance_employee_list'),
     supabase
       .from('attendance_records')
@@ -86,6 +95,20 @@ export default async function AttendanceAdminPage({
       .select('*')
       .eq('status', 'pending')
       .order('created_at', { ascending: true }),
+    supabase
+      .from('attendance_corrections')
+      .select('*')
+      .neq('status', 'pending')
+      .gte('attendance_date', start)
+      .lt('attendance_date', end)
+      .order('attendance_date', { ascending: false }),
+    supabase
+      .from('attendance_absences')
+      .select('*')
+      .neq('status', 'pending')
+      .lt('start_date', end)
+      .gte('end_date', start)
+      .order('start_date', { ascending: false }),
     supabase.rpc('report_attendance_monthly', { p_start: start, p_end: end }),
   ]);
 
@@ -108,18 +131,51 @@ export default async function AttendanceAdminPage({
     else recordsByUser.set(record.user_id, [record]);
   }
 
-  const corrections = ((correctionsRes.data ?? []) as AttendanceCorrection[]).map((c) => ({
+  const correctionsById = new Map<string, AttendanceCorrection>();
+  for (const row of [
+    ...((pendingCorrectionsRes.data ?? []) as AttendanceCorrection[]),
+    ...((monthCorrectionsRes.data ?? []) as AttendanceCorrection[]),
+  ]) {
+    correctionsById.set(row.id, row);
+  }
+  const corrections = [...correctionsById.values()].map((c) => ({
     ...c,
     employee_name: nameById.get(c.user_id) ?? c.user_id.slice(0, 8),
   }));
-  const absences = ((absencesRes.data ?? []) as AttendanceAbsence[]).map((a) => ({
+
+  const absencesById = new Map<string, AttendanceAbsence>();
+  for (const row of [
+    ...((pendingAbsencesRes.data ?? []) as AttendanceAbsence[]),
+    ...((monthAbsencesRes.data ?? []) as AttendanceAbsence[]),
+  ]) {
+    absencesById.set(row.id, row);
+  }
+  const absences = [...absencesById.values()].map((a) => ({
     ...a,
     employee_name: nameById.get(a.user_id) ?? a.user_id.slice(0, 8),
   }));
+
+  const approvedAbsencesByUser = new Map<string, AttendanceAbsence[]>();
+  for (const absence of (monthAbsencesRes.data ?? []) as AttendanceAbsence[]) {
+    if (absence.status !== 'approved') continue;
+    const list = approvedAbsencesByUser.get(absence.user_id);
+    if (list) list.push(absence);
+    else approvedAbsencesByUser.set(absence.user_id, [absence]);
+  }
+
   const reportRaw = (reportRes.data ?? { employees: [] }) as AttendanceMonthlyReport;
   const report: AttendanceMonthlyReport = {
     employees: reportRaw.employees.map((employee) => ({
       ...employee,
+      absences: (approvedAbsencesByUser.get(employee.user_id) ?? []).map((absence) => ({
+        id: absence.id,
+        type: absence.type,
+        start_date: absence.start_date,
+        end_date: absence.end_date,
+        status: absence.status,
+        reason: absence.reason,
+        reviewed_at: absence.reviewed_at,
+      })),
       records: recordsByUser.get(employee.user_id) ?? [],
     })),
   };

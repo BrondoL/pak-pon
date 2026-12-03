@@ -116,8 +116,9 @@ Catatan:
 
 - `/setup/attendance` — pengaturan jam masuk, toleransi, hari kerja, koordinat, radius.
 - `/absen/admin` — riwayat absensi harian dengan pilih tanggal, hari sebelumnya/berikutnya, antrian koreksi, antrian ketidakhadiran, rekap bulanan.
+- Tab Koreksi dan Ketidakhadiran menampilkan antrian **Menunggu** plus **Riwayat bulan ini** (disetujui/ditolak, alasan, catatan review).
 - Admin **hanya menyetujui/menolak** pengajuan dan **dapat menghapus record absensi** lewat dialog konfirmasi; foto selfie ikut dihapus. Admin tidak mengedit record secara langsung.
-- Rekap bulanan menampilkan per karyawan: jumlah hari telat, total menit telat, tanggal + jam masuk + menit telat, daftar ketidakhadiran yang disetujui, dan **detail riwayat harian** yang bisa dibuka per karyawan.
+- Rekap bulanan menampilkan per karyawan: jumlah hari telat, total menit telat, tanggal + jam masuk + menit telat, daftar ketidakhadiran **beserta alasannya**, dan **detail riwayat harian** yang bisa dibuka per karyawan.
 - Tidak ada perhitungan nominal potongan gaji.
 
 ### 6.3 Pengaturan (bukan hardcode)
