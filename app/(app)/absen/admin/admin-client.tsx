@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -53,23 +54,31 @@ function statusPill(record: AttendanceRecord) {
   return <span className="rounded-full bg-leaf/10 px-2.5 py-1 text-[11px] font-semibold text-leaf">Tepat waktu</span>;
 }
 
-type Tab = 'today' | 'corrections' | 'absences' | 'report';
+type Tab = 'daily' | 'corrections' | 'absences' | 'report';
+
+function shiftDate(ymd: string, delta: number): string {
+  const d = new Date(`${ymd}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + delta);
+  return d.toISOString().slice(0, 10);
+}
 
 export function AttendanceAdminClient({
   today,
-  todayRecords,
+  selectedDate,
+  dailyRecords,
   corrections,
   absences,
   report,
 }: {
   today: string;
-  todayRecords: AttendanceRecord[];
+  selectedDate: string;
+  dailyRecords: AttendanceRecord[];
   corrections: AttendanceCorrection[];
   absences: AttendanceAbsence[];
   report: AttendanceMonthlyReport;
 }) {
   const router = useRouter();
-  const [tab, setTab] = useState<Tab>('today');
+  const [tab, setTab] = useState<Tab>('daily');
   const [busyId, setBusyId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
@@ -122,7 +131,7 @@ export function AttendanceAdminClient({
   }
 
   const tabs: Array<{ id: Tab; label: string; count?: number }> = [
-    { id: 'today', label: 'Hari ini', count: todayRecords.length },
+    { id: 'daily', label: 'Harian', count: dailyRecords.length },
     { id: 'corrections', label: 'Koreksi', count: corrections.length },
     { id: 'absences', label: 'Ketidakhadiran', count: absences.length },
     { id: 'report', label: 'Rekap bulanan' },
@@ -149,14 +158,55 @@ export function AttendanceAdminClient({
         ))}
       </div>
 
-      {tab === 'today' && (
+      {tab === 'daily' && (
         <Card variant="paper" className="px-5 py-5">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-clay">Absensi hari ini · {dateWib(today)}</p>
-          {todayRecords.length === 0 ? (
-            <p className="mt-3 text-sm text-clay">Belum ada yang absen hari ini.</p>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <Link
+              href={`/absen/admin?d=${shiftDate(selectedDate, -1)}`}
+              className="text-xs font-semibold uppercase tracking-[0.14em] text-clay hover:text-coal"
+            >
+              ‹ Hari sebelumnya
+            </Link>
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                type="date"
+                aria-label="Pilih tanggal absensi"
+                value={selectedDate}
+                max={today}
+                onChange={(e) => {
+                  if (e.target.value) router.push(`/absen/admin?d=${e.target.value}`);
+                }}
+                className="h-8 rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+              />
+              {selectedDate !== today && (
+                <Link
+                  href="/absen/admin"
+                  className="text-xs font-semibold text-brick hover:text-brick-dark"
+                >
+                  Hari ini
+                </Link>
+              )}
+            </div>
+            {selectedDate < today ? (
+              <Link
+                href={`/absen/admin?d=${shiftDate(selectedDate, 1)}`}
+                className="text-xs font-semibold uppercase tracking-[0.14em] text-clay hover:text-coal"
+              >
+                Hari berikutnya ›
+              </Link>
+            ) : (
+              <span className="text-xs text-clay-soft">Hari terakhir</span>
+            )}
+          </div>
+
+          <p className="mt-4 text-[10px] font-semibold uppercase tracking-[0.18em] text-clay">
+            Absensi harian · {dateWib(selectedDate)}
+          </p>
+          {dailyRecords.length === 0 ? (
+            <p className="mt-3 text-sm text-clay">Tidak ada absensi pada tanggal ini.</p>
           ) : (
             <ul className="mt-3 divide-y divide-clay-soft/60">
-              {todayRecords.map((r) => (
+              {dailyRecords.map((r) => (
                 <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                   <div>
                     <div className="font-medium text-coal">{r.employee_name ?? r.user_id.slice(0, 8)}</div>
@@ -283,7 +333,9 @@ export function AttendanceAdminClient({
               <p className="text-sm text-clay">Belum ada karyawan dengan izin absensi.</p>
             </Card>
           ) : (
-            report.employees.map((e) => (
+            report.employees.map((e) => {
+              const records = e.records ?? [];
+              return (
               <Card key={e.user_id} variant="paper" className="px-5 py-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
@@ -323,8 +375,57 @@ export function AttendanceAdminClient({
                     ))}
                   </ul>
                 )}
+
+                <details className="group mt-3 border-t border-clay-soft/60 pt-3">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-xs font-semibold text-coal-soft marker:hidden [&::-webkit-details-marker]:hidden">
+                    <span>Riwayat harian · {records.length} hari</span>
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className="h-3.5 w-3.5 transition-transform group-open:rotate-180"
+                      aria-hidden
+                    >
+                      <path d="m6 9 6 6 6-6" />
+                    </svg>
+                  </summary>
+                  {records.length === 0 ? (
+                    <p className="mt-2 text-xs text-clay">Belum ada record absensi bulan ini.</p>
+                  ) : (
+                    <ul className="mt-2 divide-y divide-clay-soft/50">
+                      {records.map((r) => (
+                        <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                          <div>
+                            <Link
+                              href={`/absen/admin?d=${r.attendance_date}`}
+                              className="text-sm font-medium text-coal hover:text-brick"
+                            >
+                              {dateWib(r.attendance_date)}
+                            </Link>
+                            <div className="text-xs text-clay">
+                              Masuk {timeWib(r.check_in_at)} WIB
+                              {r.source === 'correction' ? ' · koreksi' : ''}
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            {r.needs_review && (
+                              <span className="rounded-full bg-mustard-faint px-2.5 py-1 text-[11px] font-semibold text-mustard">
+                                Perlu dicek
+                              </span>
+                            )}
+                            {statusPill(r)}
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </details>
               </Card>
-            ))
+              );
+            })
           )}
         </div>
       )}

@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { getSupabaseServer } from '@/lib/supabase/server';
 import { requirePermission } from '@/lib/auth/session';
-import { parseYm } from '@/lib/date';
+import { parseYmd, parseYm } from '@/lib/date';
 import { wibDate, wibMonthRange } from '@/lib/attendance';
 import { signAttendancePhotoUrls } from '@/lib/attendance-server';
 import type {
@@ -38,12 +38,13 @@ function monthLabel(ym: string): string {
 export default async function AttendanceAdminPage({
   searchParams,
 }: {
-  searchParams: Promise<{ ym?: string }>;
+  searchParams: Promise<{ ym?: string; d?: string }>;
 }) {
   await requirePermission('attendance.manage');
   const sp = await searchParams;
   const today = wibDate(new Date());
-  const ym = (sp.ym && parseYm(sp.ym)) ?? today.slice(0, 7);
+  const selectedDate = (sp.d && parseYmd(sp.d)) ?? today;
+  const ym = (sp.ym && parseYm(sp.ym)) ?? selectedDate.slice(0, 7);
   const { start, end } = wibMonthRange(ym);
   const supabase = await getSupabaseServer();
 
@@ -61,12 +62,19 @@ export default async function AttendanceAdminPage({
     );
   }
 
-  const [employeesRes, todayRes, correctionsRes, absencesRes, reportRes] = await Promise.all([
+  const [employeesRes, dailyRes, monthRes, correctionsRes, absencesRes, reportRes] = await Promise.all([
     supabase.rpc('attendance_employee_list'),
     supabase
       .from('attendance_records')
       .select('*')
-      .eq('attendance_date', today)
+      .eq('attendance_date', selectedDate)
+      .order('check_in_at', { ascending: true }),
+    supabase
+      .from('attendance_records')
+      .select('*')
+      .gte('attendance_date', start)
+      .lt('attendance_date', end)
+      .order('attendance_date', { ascending: true })
       .order('check_in_at', { ascending: true }),
     supabase
       .from('attendance_corrections')
@@ -84,13 +92,21 @@ export default async function AttendanceAdminPage({
   const employees = (employeesRes.data ?? []) as Employee[];
   const nameById = new Map(employees.map((e) => [e.user_id, e.display_name]));
 
-  const todayRecordsRaw = (todayRes.data ?? []) as AttendanceRecord[];
-  const photoUrls = await signAttendancePhotoUrls(supabase, todayRecordsRaw);
-  const todayRecords = todayRecordsRaw.map((r) => ({
+  const dailyRecordsRaw = (dailyRes.data ?? []) as AttendanceRecord[];
+  const photoUrls = await signAttendancePhotoUrls(supabase, dailyRecordsRaw);
+  const dailyRecords = dailyRecordsRaw.map((r) => ({
     ...r,
     employee_name: nameById.get(r.user_id) ?? r.user_id.slice(0, 8),
     photo_url: photoUrls.get(r.id) ?? null,
   }));
+
+  const monthRecords = (monthRes.data ?? []) as AttendanceRecord[];
+  const recordsByUser = new Map<string, AttendanceRecord[]>();
+  for (const record of monthRecords) {
+    const list = recordsByUser.get(record.user_id);
+    if (list) list.push(record);
+    else recordsByUser.set(record.user_id, [record]);
+  }
 
   const corrections = ((correctionsRes.data ?? []) as AttendanceCorrection[]).map((c) => ({
     ...c,
@@ -100,7 +116,13 @@ export default async function AttendanceAdminPage({
     ...a,
     employee_name: nameById.get(a.user_id) ?? a.user_id.slice(0, 8),
   }));
-  const report = (reportRes.data ?? { employees: [] }) as AttendanceMonthlyReport;
+  const reportRaw = (reportRes.data ?? { employees: [] }) as AttendanceMonthlyReport;
+  const report: AttendanceMonthlyReport = {
+    employees: reportRaw.employees.map((employee) => ({
+      ...employee,
+      records: recordsByUser.get(employee.user_id) ?? [],
+    })),
+  };
 
   return (
     <div className="space-y-8">
@@ -111,7 +133,7 @@ export default async function AttendanceAdminPage({
             Kelola <span className="italic">absensi</span>
           </h1>
           <p className="mt-2 max-w-xl text-sm leading-relaxed text-coal-soft">
-            Pantau kehadiran hari ini, setujui koreksi/izin, dan lihat rekap telat bulanan.
+            Pantau kehadiran harian, setujui koreksi/izin, dan lihat detail rekap bulanan.
           </p>
         </div>
         <Link
@@ -140,7 +162,8 @@ export default async function AttendanceAdminPage({
 
       <AttendanceAdminClient
         today={today}
-        todayRecords={todayRecords}
+        selectedDate={selectedDate}
+        dailyRecords={dailyRecords}
         corrections={corrections}
         absences={absences}
         report={report}
