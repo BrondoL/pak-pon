@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { randomUUID } from 'node:crypto';
 import { getSupabaseServer } from '@/lib/supabase/server';
 import { guard } from '@/lib/auth/session';
-import { scanNota, type ScanMeta } from '@/lib/gemini';
+import { scanNota, type ScanMeta } from '@/lib/ocr';
 import { newEvent, tagStatus } from '@/lib/logger';
 import { recordUsageDaily } from '@/lib/ai-usage';
 import type { MenuRef } from '@/lib/prompts';

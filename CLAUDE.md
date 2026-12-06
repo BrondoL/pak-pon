@@ -64,7 +64,8 @@ See:
 
 ## OCR system (single-model + responseSchema, shipped 2026-06-30 + 2026-07-01)
 
-- **Model**: `gemini-3.5-flash` only, single attempt (no fallback). Env `GEMINI_FAST_MODEL` override. Kalau gagal → `EMPTY_RESULT`, kasir input manual via "+ Tambah item".
+- **Provider switch (2026-12-06)**: `OCR_PROVIDER=google|commandcode` di `lib/ocr.ts`; default `google` (jalur lama). `commandcode` memakai Provider API OpenAI-compatible di `lib/ocr-commandcode.ts` (model default `google/gemini-3.8-flash`, `reasoning_effort:'low'`, stop maks 4, cap output 1200). Benchmark 10 nota: Gemini 3.8 via CC = diff 2,2 + 3,9 dtk + $0,0035/nota; model murah (Qwen/GLM/GPT-5.6) kalah akurasi atau latency. ⚠️ Gemini 3.8 **menolak `ThinkingLevel.MINIMAL`** — `lib/ocr-google.ts` wajib `LOW`.
+- **Model**: satu model per provider, single attempt (no fallback). Env `GEMINI_FAST_MODEL` / `CMD_OCR_MODEL`. Kalau gagal → `EMPTY_RESULT`, kasir input manual via "+ Tambah item".
 - **Prompt**: `lib/prompts.ts` — short-key JSON output (m/q/n/c/t/cn/tn). Zod `.transform()` re-expand ke long-key untuk consumer code. Instruksi menu enum tidak di prompt lagi. Field `a` (alternatives) di-remove per 2026-07-03 — UX pakai swap manual via ✏️ modal saja.
 - **Schema**: `buildScanResponseSchema(menus)` = Gemini `responseSchema` config, constrain `m` ke enum menu names. **Enum values gratis di input tokens** (verified via `scripts/verify-response-schema.mjs`).
 - **Thinking config**: `thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL }`. Gemini 3.x **tidak honor** `thinkingBudget` (itu API 2.5 — silently ignored di 3.x). Level = minimal/low/medium/high, default medium. A/B 2026-07-03 (5 foto × medium+minimal) → akurasi 100% match, cost −78%, latency −75%. Stuck di minimal.

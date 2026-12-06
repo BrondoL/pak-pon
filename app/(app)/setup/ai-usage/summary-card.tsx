@@ -40,7 +40,7 @@ export function SummaryCard({
               {summary.anomaly.toLocaleString('id-ID')} scan anomaly bulan ini
             </div>
             <div className="mt-0.5 text-xs text-red-700">
-              Gemini finish bukan STOP (kemungkinan runaway MAX_TOKENS atau safety
+              Provider OCR finish bukan STOP (kemungkinan runaway MAX_TOKENS atau safety
               filter). Detail per hari di tabel bawah.
             </div>
           </div>

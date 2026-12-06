@@ -14,7 +14,7 @@ Wide-event pattern:
   spreadsheet / log aggregator
 - Semua konteks ada di satu tempat — `request_id`, `user_id`, `duration_ms`, plus
   field domain-specific (`tx_id`, `ocr_attempts`, `mismatch`, dll)
-- Function library (`lib/gemini.ts`) **tidak log sendiri** — return data, caller yang
+- Function library (`lib/ocr*.ts`) **tidak log sendiri** — return data, caller yang
   decide apa yang masuk event
 
 ## API
@@ -70,7 +70,7 @@ export async function POST(request: NextRequest) {
 
 ## Pattern untuk library function (bukan handler)
 
-Library function (cth `scanNota` di `lib/gemini.ts`) **tidak boleh log sendiri**.
+Library function (cth `scanNota` di `lib/ocr.ts`) **tidak boleh log sendiri**.
 Return data yang caller butuh untuk decide apa yang masuk event.
 
 Contoh `scanNota`:

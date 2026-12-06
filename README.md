@@ -19,7 +19,7 @@ Companion Android app (print agent) di repo terpisah: **[pak-pon-print-agent](ht
 
 - **Framework**: Next.js 16.2 App Router + React 19.2 + TypeScript 5 strict
 - **DB / Auth / Storage**: Supabase (Postgres + email/password + private bucket `notas`)
-- **OCR**: Gemini `gemini-3.5-flash` via `@google/genai` (single model, `responseSchema` enum constraint)
+- **OCR**: provider switch (`OCR_PROVIDER=google|commandcode`); default model `gemini-3.8-flash` dengan enum constraint
 - **Push (print dispatch)**: Firebase Cloud Messaging → Android agent app
 - **UI**: shadcn/ui + Tailwind CSS 4 + Sonner toasts
 - **Deploy**: Vercel (region `sin1` Singapore) + Vercel Cron
@@ -33,7 +33,7 @@ Companion Android app (print agent) di repo terpisah: **[pak-pon-print-agent](ht
 
 - Node.js 20+ (Node 24 LTS recommended)
 - Supabase project (see access info di `pak-pon-print-agent/README.md` atau spec docs)
-- Gemini API key (`gemini-3.5-flash` accessible)
+- API key OCR: Google Gemini **atau** CommandCode (`CMD_API_KEY`)
 - Firebase project + service account JSON (for FCM print dispatch)
 
 ### 2. Install
@@ -54,9 +54,12 @@ NEXT_PUBLIC_SUPABASE_URL=https://<project>.supabase.co
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<publishable_key>
 SUPABASE_SECRET_KEY=<secret_key>
 
-# Gemini
-GEMINI_API_KEY=<api_key>
-# GEMINI_FAST_MODEL=gemini-3.5-flash        # default (optional override)
+# OCR — pilih salah satu provider
+OCR_PROVIDER=google                         # google | commandcode
+GEMINI_API_KEY=<api_key>                    # jika google
+# GEMINI_FAST_MODEL=gemini-3.8-flash
+CMD_API_KEY=<cmd_api_key>                   # jika commandcode
+# CMD_OCR_MODEL=google/gemini-3.8-flash
 # NEXT_PUBLIC_IMAGE_MAX_WIDTH=1600          # client compress max dim (256-4096)
 
 # Business

@@ -70,7 +70,7 @@ export default async function AiUsagePage() {
       <div>
         <h1 className="font-display text-2xl text-coal">AI Usage</h1>
         <p className="mt-1 text-sm text-coal-soft">
-          Konsumsi token OCR Gemini per hari (WIB business-day). Data mulai
+          Konsumsi token OCR per hari (WIB business-day). Data mulai
           tercatat sejak fitur ini dirilis.
         </p>
       </div>
