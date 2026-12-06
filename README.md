@@ -110,13 +110,14 @@ Agent app kirim ESC/POS bytes ke IP:port ini, dump ke stdout untuk verify format
 
 ## Key architecture
 
-### OCR pipeline (single-model, post 2026-07-01)
+### OCR pipeline (provider switch, post 2026-12-06)
 
-- **Model**: `gemini-3.5-flash` only, no fallback. Kalau gagal → `EMPTY_RESULT`, kasir input manual.
-- **Menu enum via `responseSchema`**: menu names constraint di Gemini native structured output config, tidak di prompt text. **Enum values = free input tokens** (verified empirically).
-- **Short-key JSON output** (m/q/n/c/a/t/cn/tn) + Zod `.transform()` re-expand ke long-key untuk consumer code.
-- **Wide-event log**: `ocr_attempts[].input_tokens/output_tokens/total_tokens` per attempt untuk cost monitoring.
-- **Image tok quirk**: Gemini 3.5 Flash charge ~1089 hard min tok untuk **apapun** inline image (bahkan 192×256 thumbnail). Kompresi/crop **tidak** turunkan bill di model ini.
+- **Provider**: `OCR_PROVIDER=google|commandcode` (`lib/ocr.ts`), default `google`. `commandcode` = Provider API OpenAI-compatible (`lib/ocr-commandcode.ts`), model default `google/gemini-3.8-flash`. Tidak ada fallback otomatis; gagal → `EMPTY_RESULT`, kasir input manual.
+- **Menu enum**: constraint di `responseSchema` (Google) / `response_format.json_schema` (CommandCode). Di Google native enum gratis; lewat CommandCode schema dibawa sebagai teks (~+430 token input) dan tetap mengekang output.
+- **Short-key JSON output** (m/q/n/c/t/cn/tn) + Zod `.transform()` re-expand ke long-key.
+- **Cap output 2048**: Gemini 3.8 dengan thinking `LOW` bisa memakai 1.100+ token thinking sebelum konten; cap kecil memotong JSON.
+- **Wide-event log**: `ocr_attempts[].input_tokens/output_tokens/thoughts_tokens/total_tokens`.
+- **Image tok quirk**: Gemini 3.x charge ~1089 hard min tok untuk inline image; kompresi tidak menurunkannya.
 
 Detail: `docs/superpowers/specs/2026-07-01-ocr-image-schema-optimization-design.md`.
 
@@ -161,7 +162,7 @@ Pattern: `docs/logging.md`.
 
 ## Deployment (Vercel)
 
-Auto-deploy on push ke `master`. Env vars di-set via Vercel Dashboard → Settings → Environment Variables (mirror `.env.example`). Cron jobs via `vercel.json`:
+Auto-deploy on push ke `master`. Env vars di-set via Vercel Dashboard → Settings → Environment Variables (mirror `.env.example`). Versi rilis tampil di footer (`package.json` + SHA Vercel): naikkan `version`, commit, lalu buat tag `v<version>` pada commit yang sama. Cron jobs via `vercel.json`:
 - `/api/cron/cleanup` — hard-delete soft-deleted transaksi >7 hari + foto storage (planned data retention)
 - `/api/cron/print-sweep` (*/5 min) — mark stale pending print jobs failed
 
