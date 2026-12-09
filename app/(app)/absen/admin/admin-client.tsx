@@ -426,10 +426,10 @@ export function AttendanceAdminClient({
                   <div>
                     <p className="font-display text-xl italic text-coal">{e.display_name}</p>
                     <p className="mt-1 text-xs text-clay">
-                      Hadir {e.present_days + excusedDays} hari · tidak masuk {absentDays} hari
+                      Hadir {e.present_days} hari · izin {excusedDays} hari · tanpa keterangan {absentDays} hari
                     </p>
                     <p className="mt-0.5 text-xs text-clay">
-                      Masuk {e.present_days} hari · izin {excusedDays} hari · telat {e.late_days} hari · warning {e.warning_days} hari
+                      Telat {e.late_days} hari · warning {e.warning_days} hari
                     </p>
                   </div>
                   <div className="text-right">

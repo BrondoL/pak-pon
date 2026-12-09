@@ -181,10 +181,6 @@ export default async function AttendanceEmployeeDetailPage({
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
         <Card variant="paper" className="px-4 py-3">
           <div className="text-[10px] uppercase tracking-[0.16em] text-clay">Hadir</div>
-          <div className="mt-1 font-display text-2xl text-coal">{presentDays + excusedDays} hari</div>
-        </Card>
-        <Card variant="paper" className="px-4 py-3">
-          <div className="text-[10px] uppercase tracking-[0.16em] text-clay">Masuk</div>
           <div className="mt-1 font-display text-2xl text-coal">{presentDays} hari</div>
         </Card>
         <Card variant="paper" className="px-4 py-3">
@@ -192,7 +188,7 @@ export default async function AttendanceEmployeeDetailPage({
           <div className="mt-1 font-display text-2xl text-coal">{excusedDays} hari</div>
         </Card>
         <Card variant="paper" className="px-4 py-3">
-          <div className="text-[10px] uppercase tracking-[0.16em] text-clay">Tidak masuk</div>
+          <div className="text-[10px] uppercase tracking-[0.16em] text-clay">Tanpa keterangan</div>
           <div className={`mt-1 font-display text-2xl ${absentDays > 0 ? 'text-brick-dark' : 'text-coal'}`}>
             {absentDays} hari
           </div>
@@ -200,15 +196,18 @@ export default async function AttendanceEmployeeDetailPage({
         <Card variant="paper" className="px-4 py-3">
           <div className="text-[10px] uppercase tracking-[0.16em] text-clay">Hari telat</div>
           <div className="mt-1 font-display text-2xl text-coal">{lateDays} hari</div>
-          <div className="mt-0.5 text-[10px] text-mustard">warning {warningDays} hari</div>
         </Card>
         <Card variant="paper" className="px-4 py-3">
           <div className="text-[10px] uppercase tracking-[0.16em] text-clay">Total telat</div>
           <div className="mt-1 font-display text-2xl text-coal">{formatMinutes(lateMinutes)}</div>
         </Card>
+        <Card variant="paper" className="px-4 py-3">
+          <div className="text-[10px] uppercase tracking-[0.16em] text-clay">Warning</div>
+          <div className="mt-1 font-display text-2xl text-coal">{warningDays} hari</div>
+        </Card>
       </div>
       <p className="text-xs text-clay">
-        Izin/sakit/cuti dan koreksi yang sudah disetujui dihitung hadir, bukan tidak masuk.
+        Hadir dihitung dari absensi/koreksi yang tersimpan. Izin/sakit/cuti yang disetujui tidak dihitung tanpa keterangan.
       </p>
 
       <Card variant="paper" className="px-4 py-4 sm:px-5">
