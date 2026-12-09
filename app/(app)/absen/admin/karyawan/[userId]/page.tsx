@@ -9,6 +9,7 @@ import { signAttendancePhotoUrls } from '@/lib/attendance-server';
 import type {
   AttendanceAbsence,
   AttendanceCorrection,
+  AttendanceMonthlyReport,
   AttendanceRecord,
 } from '@/lib/attendance-types';
 
@@ -93,7 +94,7 @@ export default async function AttendanceEmployeeDetailPage({
   const employee = ((employeesData ?? []) as Employee[]).find((row) => row.user_id === userId);
   if (!employee) notFound();
 
-  const [recordsRes, correctionsRes, absencesRes] = await Promise.all([
+  const [recordsRes, correctionsRes, absencesRes, reportRes] = await Promise.all([
     supabase
       .from('attendance_records')
       .select('*')
@@ -115,6 +116,7 @@ export default async function AttendanceEmployeeDetailPage({
       .lt('start_date', end)
       .gte('end_date', start)
       .order('start_date', { ascending: false }),
+    supabase.rpc('report_attendance_monthly', { p_start: start, p_end: end }),
   ]);
 
   const recordsRaw = (recordsRes.data ?? []) as AttendanceRecord[];
@@ -126,7 +128,13 @@ export default async function AttendanceEmployeeDetailPage({
   const corrections = (correctionsRes.data ?? []) as AttendanceCorrection[];
   const absences = (absencesRes.data ?? []) as AttendanceAbsence[];
 
-  const presentDays = records.length;
+  const report = (reportRes.data ?? { employees: [] }) as AttendanceMonthlyReport;
+  const employeeReport = report.employees.find((row) => row.user_id === userId);
+
+  const presentDays = employeeReport?.present_days ?? records.length;
+  const excusedDays = employeeReport?.excused_days ?? 0;
+  const absentDays = employeeReport?.absent_days ?? 0;
+  const absentDates = employeeReport?.absent_dates ?? [];
   const lateDays = records.filter((r) => r.is_late).length;
   const lateMinutes = records.reduce((sum, r) => sum + r.late_minutes, 0);
   const warningDays = records.filter((r) => !r.is_late && r.minutes_after_start > 0).length;
@@ -170,24 +178,38 @@ export default async function AttendanceEmployeeDetailPage({
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
         <Card variant="paper" className="px-4 py-3">
           <div className="text-[10px] uppercase tracking-[0.16em] text-clay">Hadir</div>
+          <div className="mt-1 font-display text-2xl text-coal">{presentDays + excusedDays} hari</div>
+        </Card>
+        <Card variant="paper" className="px-4 py-3">
+          <div className="text-[10px] uppercase tracking-[0.16em] text-clay">Masuk</div>
           <div className="mt-1 font-display text-2xl text-coal">{presentDays} hari</div>
+        </Card>
+        <Card variant="paper" className="px-4 py-3">
+          <div className="text-[10px] uppercase tracking-[0.16em] text-clay">Izin</div>
+          <div className="mt-1 font-display text-2xl text-coal">{excusedDays} hari</div>
+        </Card>
+        <Card variant="paper" className="px-4 py-3">
+          <div className="text-[10px] uppercase tracking-[0.16em] text-clay">Tidak masuk</div>
+          <div className={`mt-1 font-display text-2xl ${absentDays > 0 ? 'text-brick-dark' : 'text-coal'}`}>
+            {absentDays} hari
+          </div>
         </Card>
         <Card variant="paper" className="px-4 py-3">
           <div className="text-[10px] uppercase tracking-[0.16em] text-clay">Hari telat</div>
           <div className="mt-1 font-display text-2xl text-coal">{lateDays} hari</div>
+          <div className="mt-0.5 text-[10px] text-mustard">warning {warningDays} hari</div>
         </Card>
         <Card variant="paper" className="px-4 py-3">
           <div className="text-[10px] uppercase tracking-[0.16em] text-clay">Total telat</div>
           <div className="mt-1 font-display text-2xl text-coal">{formatMinutes(lateMinutes)}</div>
         </Card>
-        <Card variant="paper" className="px-4 py-3">
-          <div className="text-[10px] uppercase tracking-[0.16em] text-clay">Warning</div>
-          <div className="mt-1 font-display text-2xl text-coal">{warningDays} hari</div>
-        </Card>
       </div>
+      <p className="text-xs text-clay">
+        Izin/sakit/cuti dan koreksi yang sudah disetujui dihitung hadir, bukan tidak masuk.
+      </p>
 
       <Card variant="paper" className="px-4 py-4 sm:px-5">
         <div className="flex items-center justify-between gap-3 border-b border-clay-soft/60 pb-3">
@@ -271,6 +293,14 @@ export default async function AttendanceEmployeeDetailPage({
           <h2 className="font-display text-xl italic text-coal">Ketidakhadiran</h2>
           <span className="text-xs text-clay">{absences.length} pengajuan</span>
         </div>
+        {absentDates.length > 0 && (
+          <div className="mt-3 rounded-lg bg-brick-faint/60 px-3 py-2">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-brick-dark">
+              Tanpa keterangan · {absentDates.length} hari
+            </p>
+            <p className="mt-1 text-sm text-brick-dark">{absentDates.map(dateWib).join(', ')}</p>
+          </div>
+        )}
         {absences.length === 0 ? (
           <p className="py-4 text-sm text-clay">Tidak ada pengajuan ketidakhadiran bulan ini.</p>
         ) : (

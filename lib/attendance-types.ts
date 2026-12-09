@@ -72,6 +72,9 @@ export type AttendanceEmployeeReport = {
   late_days: number;
   late_minutes: number;
   warning_days: number;
+  excused_days: number;
+  absent_days: number;
+  absent_dates: string[];
   late_dates: AttendanceLateDate[];
   absences: Pick<AttendanceAbsence, 'type' | 'start_date' | 'end_date' | 'status'>[];
 };

@@ -417,14 +417,34 @@ export function AttendanceAdminClient({
               <p className="text-sm text-clay">Belum ada karyawan dengan izin absensi.</p>
             </Card>
           ) : (
-            report.employees.map((e) => (
+            report.employees.map((e) => {
+              const excusedDays = e.excused_days ?? 0;
+              const absentDays = e.absent_days ?? 0;
+              const absentDates = e.absent_dates ?? [];
+              return (
               <Card key={e.user_id} variant="paper" className="px-5 py-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <p className="font-display text-xl italic text-coal">{e.display_name}</p>
                     <p className="mt-1 text-xs text-clay">
-                      Hadir {e.present_days} hari · telat {e.late_days} hari · warning {e.warning_days} hari
+                      Hadir {e.present_days + excusedDays} hari · tidak masuk {absentDays} hari
                     </p>
+                    <p className="mt-0.5 text-xs text-clay">
+                      Masuk {e.present_days} hari · izin {excusedDays} hari · telat {e.late_days} hari · warning {e.warning_days} hari
+                    </p>
+                    {absentDates.length > 0 && (
+                      <p className="mt-1 text-xs font-medium text-brick-dark">
+                        Tanpa keterangan: {absentDates.map(dateWib).join(', ')}
+                      </p>
+                    )}
+                    {e.absences.length > 0 && (
+                      <p className="mt-1 text-xs text-clay">
+                        Izin disetujui:{' '}
+                        {e.absences
+                          .map((a) => `${a.type} ${dateWib(a.start_date)}–${dateWib(a.end_date)}`)
+                          .join(', ')}
+                      </p>
+                    )}
                   </div>
                   <div className="text-right">
                     <div className="text-[10px] uppercase tracking-[0.16em] text-clay">Total telat</div>
@@ -440,7 +460,8 @@ export function AttendanceAdminClient({
                   </Link>
                 </div>
               </Card>
-            ))
+              );
+            })
           )}
         </div>
       )}
