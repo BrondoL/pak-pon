@@ -8,6 +8,7 @@ import { requirePermission } from '@/lib/auth/session';
 import { wibDate } from '@/lib/attendance';
 import {
   auditEventSearchParams,
+  auditPageNumbers,
   parseAuditEventFilters,
   type AuditEvent,
   type AuditEventKind,
@@ -246,19 +247,34 @@ export default async function AuditPage({
       </Card>
 
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-clay">
-        <span>{result.total} kejadian · halaman {filters.page} dari {totalPages}</span>
-        <div className="flex gap-2">
-          {filters.page > 1 && (
-            <Link href={cardHref(filters, filters.page - 1)} className="font-semibold text-brick hover:text-brick-dark">
-              ‹ Sebelumnya
-            </Link>
-          )}
-          {filters.page < totalPages && (
-            <Link href={cardHref(filters, filters.page + 1)} className="font-semibold text-brick hover:text-brick-dark">
-              Berikutnya ›
-            </Link>
-          )}
-        </div>
+        <span>{result.total} kejadian</span>
+        {totalPages > 1 && (
+          <nav aria-label="Halaman riwayat perubahan" className="flex flex-wrap items-center gap-1">
+            {auditPageNumbers(filters.page, totalPages).map((item, index) =>
+              item === 'gap' ? (
+                <span key={`gap-${index}`} aria-hidden className="px-1.5 text-clay-soft">
+                  …
+                </span>
+              ) : item === filters.page ? (
+                <span
+                  key={item}
+                  aria-current="page"
+                  className="min-w-8 rounded-md bg-night px-2.5 py-1 text-center font-semibold text-ink"
+                >
+                  {item}
+                </span>
+              ) : (
+                <Link
+                  key={item}
+                  href={cardHref(filters, item)}
+                  className="min-w-8 rounded-md border border-clay-soft bg-paper-soft px-2.5 py-1 text-center font-semibold text-coal-soft hover:bg-cream hover:text-coal"
+                >
+                  {item}
+                </Link>
+              ),
+            )}
+          </nav>
+        )}
       </div>
 
       {result.truncated && (

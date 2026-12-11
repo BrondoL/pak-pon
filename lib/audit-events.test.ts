@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  auditPageNumbers,
   groupAuditEvents,
   matchesKind,
   matchesSearch,
@@ -232,5 +233,27 @@ describe('parseAuditEventFilters', () => {
 
   it('kind tidak dikenal kembali ke all', () => {
     expect(parseAuditEventFilters({ kind: 'hack' }).kind).toBe('all');
+  });
+});
+
+describe('auditPageNumbers', () => {
+  it('satu halaman hanya menampilkan nomor 1', () => {
+    expect(auditPageNumbers(1, 1)).toEqual([1]);
+  });
+
+  it('di awal menampilkan 1–3 lalu lompat ke halaman terakhir', () => {
+    expect(auditPageNumbers(1, 10)).toEqual([1, 2, 3, 'gap', 10]);
+  });
+
+  it('di tengah menampilkan tetangga halaman aktif', () => {
+    expect(auditPageNumbers(5, 10)).toEqual([1, 'gap', 4, 5, 6, 'gap', 10]);
+  });
+
+  it('di akhir menampilkan tiga halaman terakhir', () => {
+    expect(auditPageNumbers(10, 10)).toEqual([1, 'gap', 8, 9, 10]);
+  });
+
+  it('halaman di luar rentang dijepit ke halaman terakhir', () => {
+    expect(auditPageNumbers(99, 10)).toEqual([1, 'gap', 8, 9, 10]);
   });
 });

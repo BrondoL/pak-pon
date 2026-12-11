@@ -481,3 +481,40 @@ export function auditEventSearchParams(filters: AuditEventFilters): URLSearchPar
   if (filters.q) params.set('q', filters.q);
   return params;
 }
+
+export type AuditPageNumber = number | 'gap';
+
+/**
+ * Nomor halaman untuk navigasi audit: selalu 1 dan halaman terakhir, tetangga
+ * halaman aktif, plus pengisi di ujung supaya tidak langsung bolong.
+ * `'gap'` berarti elipsis.
+ */
+export function auditPageNumbers(current: number, total: number): AuditPageNumber[] {
+  const totalPages = Math.max(1, Math.trunc(total));
+  const page = Math.min(Math.max(Math.trunc(current), 1), totalPages);
+  const wanted = new Set<number>([1, totalPages, page]);
+
+  for (let p = page - 1; p <= page + 1; p += 1) {
+    if (p >= 1 && p <= totalPages) wanted.add(p);
+  }
+  if (page <= 3) {
+    for (const p of [2, 3]) if (p <= totalPages) wanted.add(p);
+  }
+  if (page >= totalPages - 2) {
+    for (const p of [totalPages - 2, totalPages - 1]) {
+      if (p >= 1) wanted.add(p);
+    }
+  }
+
+  const pages = [...wanted].sort((a, b) => a - b);
+  const items: AuditPageNumber[] = [];
+  for (const p of pages) {
+    const prev = items[items.length - 1];
+    if (typeof prev === 'number') {
+      if (p - prev === 2) items.push(prev + 1);
+      else if (p - prev > 2) items.push('gap');
+    }
+    items.push(p);
+  }
+  return items;
+}
