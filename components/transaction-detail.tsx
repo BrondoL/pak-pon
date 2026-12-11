@@ -21,6 +21,12 @@ import { ReprintCard } from '@/components/reprint-card';
 import { ZoomableNotaImage } from '@/components/zoomable-nota-image';
 import { TransactionAuditTimeline } from '@/components/transaction-audit-timeline';
 import { formatRp } from '@/lib/currency';
+import {
+  PAYMENT_METHODS,
+  PAYMENT_METHOD_LABELS,
+  paymentMethodLabel,
+  type PaymentMethod,
+} from '@/lib/payment';
 import type { PrinterSettings } from '@/lib/printer-settings';
 import type { AuditEventPayload } from '@/lib/audit-events-server';
 
@@ -46,6 +52,7 @@ type Transaction = {
   created_at: string;
   daily_seq?: number | null;
   paid_at?: string | null;
+  payment_method?: PaymentMethod | null;
   created_by_name?: string | null;
 };
 
@@ -107,15 +114,16 @@ export function TransactionDetail({
     ? `#A-${String(transaction.daily_seq).padStart(3, '0')}`
     : 'Draft';
   const [paidDialogOpen, setPaidDialogOpen] = useState(false);
+  const [payMethod, setPayMethod] = useState<PaymentMethod>('cash');
 
-  async function handleTogglePaid(paid: boolean) {
+  async function handleTogglePaid(paid: boolean, method: PaymentMethod = 'cash') {
     setPaidDialogOpen(false);
     setError(null);
     try {
       const res = await fetch(`/api/transactions/${transaction.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ paid }),
+        body: JSON.stringify(paid ? { paid: true, payment_method: method } : { paid: false }),
       });
       if (!res.ok) {
         const data: { error?: string } = await res.json().catch(() => ({}));
@@ -218,6 +226,9 @@ export function TransactionDetail({
             isPaid ? (
               <span className="rounded-full bg-leaf/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-leaf">
                 ✓ Sudah bayar
+                {paymentMethodLabel(transaction.payment_method)
+                  ? ` · ${paymentMethodLabel(transaction.payment_method)}`
+                  : ''}
               </span>
             ) : (
               <span className="rounded-full bg-brick-faint px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-brick-dark">
@@ -382,9 +393,45 @@ export function TransactionDetail({
                         : 'Transaksi akan hilang dari monitor pesanan belum bayar.'}
                     </AlertDialogDescription>
                   </AlertDialogHeader>
+                  {!isPaid && (
+                    <div className="space-y-2">
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-clay">
+                        Metode bayar
+                      </p>
+                      <div className="grid grid-cols-2 gap-2">
+                        {PAYMENT_METHODS.map((method) => {
+                          const selected = payMethod === method;
+                          return (
+                            <label
+                              key={method}
+                              className={[
+                                'cursor-pointer rounded-md border px-3 py-2 text-center text-sm font-semibold transition-colors',
+                                selected
+                                  ? 'border-brick bg-brick-faint text-brick-dark'
+                                  : 'border-clay-soft bg-paper-soft text-coal-soft hover:border-coal-soft/40 hover:text-coal',
+                              ].join(' ')}
+                            >
+                              <input
+                                type="radio"
+                                name="payment-method"
+                                value={method}
+                                checked={selected}
+                                onChange={() => setPayMethod(method)}
+                                className="sr-only"
+                              />
+                              {PAYMENT_METHOD_LABELS[method]}
+                            </label>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
                   <AlertDialogFooter>
                     <AlertDialogCancel disabled={pending}>Batal</AlertDialogCancel>
-                    <AlertDialogAction onClick={() => handleTogglePaid(!isPaid)} disabled={pending}>
+                    <AlertDialogAction
+                      onClick={() => handleTogglePaid(!isPaid, payMethod)}
+                      disabled={pending}
+                    >
                       {isPaid ? 'Ya, batalkan' : 'Ya, lunas'}
                     </AlertDialogAction>
                   </AlertDialogFooter>

@@ -75,6 +75,7 @@ function valueLabel(field: string, value: unknown): string {
   if (field === 'paid_at') return value ? 'Lunas' : 'Belum lunas';
   if (field === 'deleted_at') return value ? 'Dihapus' : 'Aktif';
   if (field === 'is_takeaway') return value ? 'Bungkus' : 'Dine-in';
+  if (field === 'payment_method') return value === 'qris' ? 'QRIS' : 'Cash';
   if (value === null || value === undefined || value === '') return '—';
   if (field === 'handwritten_total') {
     const n = Number(value);

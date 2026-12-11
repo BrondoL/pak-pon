@@ -75,13 +75,21 @@ describe('mapMonitorRow — is_takeaway', () => {
 });
 
 describe('buildPaidUpdate', () => {
-  it('paid=true → paid_at berisi nowIso', () => {
+  it('paid=true tanpa metode → cash', () => {
     expect(buildPaidUpdate(true, '2026-07-21T10:00:00.000Z')).toEqual({
       paid_at: '2026-07-21T10:00:00.000Z',
+      payment_method: 'cash',
     });
   });
 
-  it('paid=false → paid_at null (undo)', () => {
+  it('paid=true + qris → menyimpan metode qris', () => {
+    expect(buildPaidUpdate(true, '2026-07-21T10:00:00.000Z', 'qris')).toEqual({
+      paid_at: '2026-07-21T10:00:00.000Z',
+      payment_method: 'qris',
+    });
+  });
+
+  it('paid=false → paid_at null tanpa menyentuh metode', () => {
     expect(buildPaidUpdate(false, '2026-07-21T10:00:00.000Z')).toEqual({ paid_at: null });
   });
 });

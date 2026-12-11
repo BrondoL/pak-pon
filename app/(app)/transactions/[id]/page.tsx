@@ -31,7 +31,7 @@ export default async function TransactionPage({
 
   const { data: tx } = await supabase
     .from('transactions')
-    .select('id, status, handwritten_total, customer_name, table_no, is_takeaway, created_at, scan_image_path, scan_image_purged_at, daily_seq, paid_at, created_by')
+    .select('id, status, handwritten_total, customer_name, table_no, is_takeaway, created_at, scan_image_path, scan_image_purged_at, daily_seq, paid_at, payment_method, created_by')
     .eq('id', id)
     .is('deleted_at', null)
     .single();
@@ -83,6 +83,7 @@ export default async function TransactionPage({
         created_at: tx.created_at,
         daily_seq: tx.daily_seq ?? null,
         paid_at: tx.paid_at ?? null,
+        payment_method: (tx.payment_method as 'cash' | 'qris' | null) ?? 'cash',
         created_by_name: createdByName,
       }}
       items={(items ?? []).map((it) => {

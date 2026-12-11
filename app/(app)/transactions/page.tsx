@@ -7,6 +7,7 @@ import { Card } from '@/components/ui/card';
 import { DateFilter } from '@/components/date-filter';
 import { TransactionList, type TxRow } from '@/components/transaction-list';
 import { mapTransactionSource } from '@/lib/transactions';
+import type { PaymentMethod } from '@/lib/payment';
 import { MoneyValue, MoneyToggle, MoneyVisibilityProvider } from '@/components/money-visibility';
 
 export const dynamic = 'force-dynamic';
@@ -19,6 +20,7 @@ type SearchParams = {
   q?: string;
   status?: string;
   takeaway?: string;
+  payment?: string;
   page?: string;
 };
 
@@ -55,6 +57,8 @@ export default async function TransactionsPage({
     sp.status === 'pending_review' || sp.status === 'confirmed' ? sp.status : null;
   const takeawayFilter =
     sp.takeaway === 'yes' ? true : sp.takeaway === 'no' ? false : null;
+  const paymentFilter =
+    sp.payment === 'cash' || sp.payment === 'qris' ? sp.payment : null;
 
   const fromIso = businessDayRange(dateFrom).start;
   const toIso = businessDayRange(dateTo).end;
@@ -67,6 +71,7 @@ export default async function TransactionsPage({
     p_q: q === '' ? null : q,
     p_status: statusFilter,
     p_takeaway: takeawayFilter,
+    p_payment_method: paymentFilter,
   });
   const summaryStats = (summary as {
     total_count: number;
@@ -83,7 +88,7 @@ export default async function TransactionsPage({
   let listQuery = supabase
     .from('transactions')
     .select(
-      'id, created_at, status, customer_name, table_no, handwritten_total, is_takeaway, scan_image_path, scan_image_purged_at, transaction_items(qty, unit_price_snapshot)',
+      'id, created_at, status, customer_name, table_no, handwritten_total, is_takeaway, scan_image_path, scan_image_purged_at, paid_at, payment_method, transaction_items(qty, unit_price_snapshot)',
       { count: 'exact' }
     )
     .is('deleted_at', null)
@@ -94,6 +99,9 @@ export default async function TransactionsPage({
   if (q !== '') listQuery = listQuery.ilike('customer_name', `%${q}%`);
   if (statusFilter) listQuery = listQuery.eq('status', statusFilter);
   if (takeawayFilter !== null) listQuery = listQuery.eq('is_takeaway', takeawayFilter);
+  if (paymentFilter) {
+    listQuery = listQuery.eq('payment_method', paymentFilter).not('paid_at', 'is', null);
+  }
 
   const offset = (page - 1) * PAGE_SIZE;
   listQuery = listQuery.range(offset, offset + PAGE_SIZE - 1);
@@ -119,11 +127,14 @@ export default async function TransactionsPage({
       ),
       total,
       item_count: lines.length,
+      paymentMethod: tx.paid_at
+        ? ((tx.payment_method as PaymentMethod | null) ?? 'cash')
+        : null,
     };
   });
 
   const rangeLabel = formatRangeLabel(dateFrom, dateTo);
-  const hasActiveFilter = q !== '' || statusFilter !== null || takeawayFilter !== null;
+  const hasActiveFilter = q !== '' || statusFilter !== null || takeawayFilter !== null || paymentFilter !== null;
 
   return (
     <div className="space-y-8">

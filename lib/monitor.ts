@@ -1,4 +1,6 @@
 // lib/monitor.ts
+import type { PaymentMethod } from './payment';
+
 export type MonitorItemRow = { qty: number; unit_price_snapshot: number };
 
 export type MonitorRawRow = {
@@ -37,6 +39,12 @@ export function mapMonitorRow(raw: MonitorRawRow): MonitorRow {
   };
 }
 
-export function buildPaidUpdate(paid: boolean, nowIso: string): { paid_at: string | null } {
-  return { paid_at: paid ? nowIso : null };
+export function buildPaidUpdate(
+  paid: boolean,
+  nowIso: string,
+  paymentMethod: PaymentMethod = 'cash',
+): { paid_at: string | null; payment_method?: PaymentMethod } {
+  return paid
+    ? { paid_at: nowIso, payment_method: paymentMethod }
+    : { paid_at: null };
 }

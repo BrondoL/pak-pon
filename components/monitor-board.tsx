@@ -24,6 +24,11 @@ import { MonitorAddItemModal } from '@/components/monitor-add-item-modal';
 import type { MenuOption } from '@/components/nota-item-modal';
 import type { PrinterSettings } from '@/lib/printer-settings';
 import { dispatchCustomerReceiptJob } from '@/lib/print-dispatch';
+import {
+  PAYMENT_METHODS,
+  PAYMENT_METHOD_LABELS,
+  type PaymentMethod,
+} from '@/lib/payment';
 
 const POLL_MS = 15_000;
 const WIB = 'Asia/Jakarta';
@@ -48,6 +53,7 @@ export function MonitorBoard({
   const [detailId, setDetailId] = useState<string | null>(null);
   const [addingRow, setAddingRow] = useState<MonitorRow | null>(null);
   const [query, setQuery] = useState('');
+  const [payMethods, setPayMethods] = useState<Record<string, PaymentMethod>>({});
 
   // Ketuk ganda cepat pada "Lunas + nota" sebelum React re-render akan
   // menjalankan alurnya dua kali → dua nota untuk satu pesanan. PATCH-nya
@@ -112,7 +118,7 @@ export function MonitorBoard({
     return 'Transaksi';
   }
 
-  async function markPaid(row: MonitorRow, opts: { printReceipt: boolean }) {
+  async function markPaid(row: MonitorRow, opts: { printReceipt: boolean; paymentMethod: PaymentMethod }) {
     if (inFlight.current.has(row.id)) return;
     inFlight.current.add(row.id);
 
@@ -122,7 +128,7 @@ export function MonitorBoard({
       const res = await fetch(`/api/transactions/${row.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ paid: true }),
+        body: JSON.stringify({ paid: true, payment_method: opts.paymentMethod }),
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       toast.success(`${labelFor(row)} ditandai lunas`);
@@ -310,6 +316,39 @@ export function MonitorBoard({
                         {formatRp(row.total)}. Transaksi akan hilang dari monitor. Batalkan lewat detail transaksi di History.
                       </AlertDialogDescription>
                     </AlertDialogHeader>
+                    <div className="space-y-2">
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-clay">
+                        Metode bayar
+                      </p>
+                      <div className="grid grid-cols-2 gap-2">
+                        {PAYMENT_METHODS.map((method) => {
+                          const selected = (payMethods[row.id] ?? 'cash') === method;
+                          return (
+                            <label
+                              key={method}
+                              className={[
+                                'cursor-pointer rounded-md border px-3 py-2 text-center text-sm font-semibold transition-colors',
+                                selected
+                                  ? 'border-brick bg-brick-faint text-brick-dark'
+                                  : 'border-clay-soft bg-paper-soft text-coal-soft hover:border-coal-soft/40 hover:text-coal',
+                              ].join(' ')}
+                            >
+                              <input
+                                type="radio"
+                                name={`payment-${row.id}`}
+                                value={method}
+                                checked={selected}
+                                onChange={() =>
+                                  setPayMethods((prev) => ({ ...prev, [row.id]: method }))
+                                }
+                                className="sr-only"
+                              />
+                              {PAYMENT_METHOD_LABELS[method]}
+                            </label>
+                          );
+                        })}
+                      </div>
+                    </div>
                     <AlertDialogFooter>
                       <AlertDialogCancel>Batal</AlertDialogCancel>
                       {/* Tombol yang disorot ikut jenis pesanan: pelanggan bungkus
@@ -318,13 +357,23 @@ export function MonitorBoard({
                           pembatasan. */}
                       <AlertDialogAction
                         variant={row.is_takeaway ? 'outline' : 'default'}
-                        onClick={() => markPaid(row, { printReceipt: false })}
+                        onClick={() =>
+                          markPaid(row, {
+                            printReceipt: false,
+                            paymentMethod: payMethods[row.id] ?? 'cash',
+                          })
+                        }
                       >
                         Lunas saja
                       </AlertDialogAction>
                       <AlertDialogAction
                         variant={row.is_takeaway ? 'default' : 'outline'}
-                        onClick={() => markPaid(row, { printReceipt: true })}
+                        onClick={() =>
+                          markPaid(row, {
+                            printReceipt: true,
+                            paymentMethod: payMethods[row.id] ?? 'cash',
+                          })
+                        }
                       >
                         Lunas + nota
                       </AlertDialogAction>

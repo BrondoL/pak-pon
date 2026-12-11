@@ -25,6 +25,7 @@ const PatchSchema = z.object({
   handwritten_total: z.number().int().nonnegative().nullable().optional(),
   is_takeaway: z.boolean().optional(),
   paid: z.boolean().optional(),
+  payment_method: z.enum(['cash', 'qris']).optional(),
   items: z
     .array(
       z.object({
@@ -129,7 +130,7 @@ export async function PATCH(
     // jadi Object.keys(parsed.data) di level atas persis mencerminkan field
     // yang benar-benar dikirim klien — aman dipakai, tanpa polusi default.
     const keys = Object.keys(parsed.data);
-    const paidOnly = keys.length > 0 && keys.every((k) => k === 'paid');
+    const paidOnly = keys.length > 0 && keys.every((k) => k === 'paid' || k === 'payment_method');
     const needed: PermissionKey = paidOnly ? 'monitor.use' : 'transactions.edit';
 
     const g = await guard(evt, needed);
@@ -144,6 +145,7 @@ export async function PATCH(
       patch_set_handwritten_total: parsed.data.handwritten_total !== undefined,
       patch_set_is_takeaway: parsed.data.is_takeaway ?? null,
       patch_set_paid: parsed.data.paid !== undefined ? parsed.data.paid : null,
+      patch_payment_method: parsed.data.payment_method ?? null,
     });
 
     const headerStatus = await applyHeaderUpdate(supabase, id, parsed.data, evt, g.actor.userId);
@@ -256,10 +258,16 @@ async function applyHeaderUpdate(
     evt.set('total_changed', true);
   }
   if (patch.is_takeaway !== undefined) headerUpdate.is_takeaway = patch.is_takeaway;
+  if (patch.payment_method !== undefined) headerUpdate.payment_method = patch.payment_method;
   if (patch.paid !== undefined) {
-    const { paid_at } = buildPaidUpdate(patch.paid, new Date().toISOString());
+    const { paid_at, payment_method } = buildPaidUpdate(
+      patch.paid,
+      new Date().toISOString(),
+      patch.payment_method,
+    );
     headerUpdate.paid_at = paid_at;
-    evt.set('paid_set', patch.paid);
+    if (payment_method) headerUpdate.payment_method = payment_method;
+    evt.merge({ paid_set: patch.paid, payment_method: payment_method ?? null });
   }
 
   if (Object.keys(headerUpdate).length === 0) return { kind: 'ok' };

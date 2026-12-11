@@ -12,6 +12,7 @@ import { labelFrom } from '@/lib/select-labels';
 // tanpa peta ini yang tampil "pending_review" / "yes", bukan teks Indonesianya.
 const STATUS_LABELS = { all: 'Semua', confirmed: 'Confirmed', pending_review: 'Pending Review' };
 const TAKEAWAY_LABELS = { all: 'Semua', yes: 'Bungkus', no: 'Makan sini' };
+const PAYMENT_LABELS = { all: 'Semua', cash: 'Cash', qris: 'QRIS' };
 import { currentBusinessDate } from '@/lib/date';
 
 const SEARCH_DEBOUNCE_MS = 400;
@@ -26,6 +27,7 @@ export function DateFilter() {
   const q = sp.get('q') ?? '';
   const status = sp.get('status') ?? '';
   const takeaway = sp.get('takeaway') ?? '';
+  const payment = sp.get('payment') ?? '';
 
   // Local mirror of `q` so the input stays responsive while typing;
   // the URL (and thus server query) is only updated after debounce.
@@ -76,7 +78,7 @@ export function DateFilter() {
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         <div>
           <Label htmlFor="date_from">Dari tanggal</Label>
           <Input
@@ -130,6 +132,19 @@ export function DateFilter() {
               <SelectItem value="all">Semua</SelectItem>
               <SelectItem value="yes">Bungkus</SelectItem>
               <SelectItem value="no">Makan sini</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        <div>
+          <Label htmlFor="payment">Metode bayar</Label>
+          <Select value={payment || 'all'} onValueChange={(v) => update('payment', v === 'all' ? '' : String(v))}>
+            <SelectTrigger id="payment" className="mt-2 w-full">
+              <SelectValue>{(v) => labelFrom(PAYMENT_LABELS, v as string | null, 'Semua')}</SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Semua</SelectItem>
+              <SelectItem value="cash">Cash</SelectItem>
+              <SelectItem value="qris">QRIS</SelectItem>
             </SelectContent>
           </Select>
         </div>

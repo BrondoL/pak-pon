@@ -109,6 +109,53 @@ describe('<MonitorBoard /> — lunas & nota', () => {
     expect(fetchMock.mock.calls.map((c) => String(c[0]))).not.toContain('/api/print/send');
   });
 
+  it('memakai cash sebagai default saat menandai lunas', async () => {
+    const fetchMock = mockFetch({});
+    vi.stubGlobal('fetch', fetchMock);
+    const user = userEvent.setup();
+    render(
+      <MonitorBoard initialRows={[mkRow()]} menus={[]} printerSettings={DEFAULT_PRINTER_SETTINGS} />,
+    );
+
+    await user.click(screen.getByRole('button', { name: /^lunas$/i }));
+    await user.click(await screen.findByRole('button', { name: /lunas saja/i }));
+
+    await waitFor(() => {
+      const patchCall = fetchMock.mock.calls.find(
+        (c) => String(c[0]).startsWith('/api/transactions/') && (c[1] as RequestInit | undefined)?.method === 'PATCH',
+      );
+      expect(patchCall).toBeTruthy();
+      expect(JSON.parse((patchCall![1] as RequestInit).body as string)).toEqual({
+        paid: true,
+        payment_method: 'cash',
+      });
+    });
+  });
+
+  it('mengirim qris kalau kasir memilih QRIS', async () => {
+    const fetchMock = mockFetch({});
+    vi.stubGlobal('fetch', fetchMock);
+    const user = userEvent.setup();
+    render(
+      <MonitorBoard initialRows={[mkRow()]} menus={[]} printerSettings={DEFAULT_PRINTER_SETTINGS} />,
+    );
+
+    await user.click(screen.getByRole('button', { name: /^lunas$/i }));
+    await user.click(await screen.findByLabelText('QRIS'));
+    await user.click(screen.getByRole('button', { name: /lunas saja/i }));
+
+    await waitFor(() => {
+      const patchCall = fetchMock.mock.calls.find(
+        (c) => String(c[0]).startsWith('/api/transactions/') && (c[1] as RequestInit | undefined)?.method === 'PATCH',
+      );
+      expect(patchCall).toBeTruthy();
+      expect(JSON.parse((patchCall![1] as RequestInit).body as string)).toEqual({
+        paid: true,
+        payment_method: 'qris',
+      });
+    });
+  });
+
   it('"Lunas + nota" marks paid, fetches the transaction, then prints', async () => {
     const fetchMock = mockFetch({});
     vi.stubGlobal('fetch', fetchMock);

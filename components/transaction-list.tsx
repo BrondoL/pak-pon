@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { formatRp } from '@/lib/currency';
+import { PAYMENT_METHOD_LABELS, type PaymentMethod } from '@/lib/payment';
 
 export type TxRow = {
   id: string;
@@ -17,6 +18,7 @@ export type TxRow = {
   source: 'pos' | 'ocr';
   total: number;
   item_count: number;
+  paymentMethod: PaymentMethod | null;
 };
 
 const WIB = 'Asia/Jakarta';
@@ -129,6 +131,11 @@ export function TransactionList({
                         {tx.is_takeaway && (
                           <span className="rounded-full bg-gold-faint px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-gold-dark">
                             📦 Bungkus
+                          </span>
+                        )}
+                        {tx.paymentMethod && (
+                          <span className="rounded-full bg-clay-mist/60 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-coal-soft">
+                            {PAYMENT_METHOD_LABELS[tx.paymentMethod]}
                           </span>
                         )}
                         {tx.status === 'pending_review' && (

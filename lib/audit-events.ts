@@ -129,6 +129,7 @@ const FIELD_LABELS: Record<string, string> = {
   handwritten_total: 'Total nota',
   is_takeaway: 'Bungkus',
   paid_at: 'Lunas',
+  payment_method: 'Metode bayar',
   deleted_at: 'Dihapus',
 };
 
@@ -293,7 +294,8 @@ function kindsOf(rows: AuditRawRow[]): AuditEventKind[] {
         f !== 'confirmed_at' &&
         f !== 'created_by' &&
         f !== 'scan_image_path' &&
-        f !== 'scan_image_purged_at',
+        f !== 'scan_image_purged_at' &&
+        !(f === 'payment_method' && changed.includes('paid_at')),
     );
     if (other.length > 0) kinds.add('transaction_updated');
   }
