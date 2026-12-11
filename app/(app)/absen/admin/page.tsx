@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { getSupabaseServer } from '@/lib/supabase/server';
 import { requirePermission } from '@/lib/auth/session';
+import { Button } from '@/components/ui/button';
 import { parseYmd, parseYm } from '@/lib/date';
 import { wibDate, wibMonthRange } from '@/lib/attendance';
 import { signAttendancePhotoUrls } from '@/lib/attendance-server';
@@ -153,12 +154,19 @@ export default async function AttendanceAdminPage({
             Pantau kehadiran harian, setujui koreksi/izin, dan lihat detail rekap bulanan.
           </p>
         </div>
-        <Link
-          href="/setup/attendance"
-          className="text-xs font-semibold uppercase tracking-[0.16em] text-brick hover:text-brick-dark"
-        >
-          Pengaturan absensi →
-        </Link>
+        <div className="flex flex-wrap items-center gap-3">
+          <a href={`/api/attendance/export?ym=${ym}`}>
+            <Button variant="secondary" size="sm">
+              Unduh Excel
+            </Button>
+          </a>
+          <Link
+            href="/setup/attendance"
+            className="text-xs font-semibold uppercase tracking-[0.16em] text-brick hover:text-brick-dark"
+          >
+            Pengaturan absensi →
+          </Link>
+        </div>
       </div>
 
       <div className="flex items-center justify-between gap-3 rounded-xl border border-clay-soft bg-paper-soft px-4 py-3">
