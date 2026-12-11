@@ -20,6 +20,7 @@ export type AuditEventKind =
   | 'transaction_confirmed'
   | 'transaction_updated'
   | 'transaction_deleted'
+  | 'transaction_purged'
   | 'transaction_restored'
   | 'transaction_paid'
   | 'transaction_unpaid'
@@ -74,7 +75,8 @@ export type AuditEventKindFilter =
   | 'updated'
   | 'paid'
   | 'item_deleted'
-  | 'transaction_deleted';
+  | 'transaction_deleted'
+  | 'transaction_purged';
 
 export type AuditTransactionMeta = {
   daily_seq: number | null;
@@ -261,7 +263,7 @@ function kindsOf(rows: AuditRawRow[]): AuditEventKind[] {
       continue;
     }
     if (row.action === 'delete') {
-      kinds.add('transaction_deleted');
+      kinds.add('transaction_purged');
       continue;
     }
     const changed = row.changed_fields ?? [];
@@ -307,11 +309,16 @@ function summaryOf(kinds: AuditEventKind[], items: AuditItemChange[], label: str
   const updatedItems = items.filter((i) => i.kind === 'item_updated').length;
   const addedItems = items.filter((i) => i.kind === 'item_added').length;
 
+  if (kinds.includes('transaction_purged')) {
+    return deletedItems > 0
+      ? `Cleanup otomatis menghapus permanen transaksi ${label} dan ${deletedItems} item`
+      : `Cleanup otomatis menghapus permanen transaksi ${label}`;
+  }
   if (deletedItems > 0) {
     return `Menghapus ${deletedItems} item dari transaksi ${label}`;
   }
   if (kinds.includes('transaction_deleted')) {
-    return `Menghapus transaksi ${label}`;
+    return `Menghapus transaksi ${label} (bisa dipulihkan)`;
   }
   if (updatedItems > 0) {
     return `Mengubah ${updatedItems} item di transaksi ${label}`;
@@ -405,6 +412,7 @@ export function matchesKind(event: AuditEvent, kind: AuditEventKindFilter): bool
   if (kind === 'all') return true;
   if (kind === 'item_deleted') return event.kinds.includes('item_deleted');
   if (kind === 'transaction_deleted') return event.kinds.includes('transaction_deleted');
+  if (kind === 'transaction_purged') return event.kinds.includes('transaction_purged');
   if (kind === 'created') {
     return event.kinds.includes('transaction_created') || event.kinds.includes('item_added');
   }
@@ -458,7 +466,8 @@ export function parseAuditEventFilters(
     kindRaw === 'updated' ||
     kindRaw === 'paid' ||
     kindRaw === 'item_deleted' ||
-    kindRaw === 'transaction_deleted'
+    kindRaw === 'transaction_deleted' ||
+    kindRaw === 'transaction_purged'
       ? kindRaw
       : 'all';
 

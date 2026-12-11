@@ -17,8 +17,10 @@ const MAX_TRANSACTION_ROWS = 500;
 export type AuditEventSummary = {
   items_deleted: number;
   transactions_deleted: number;
+  transactions_purged: number;
   transactions_updated: number;
   transactions_created: number;
+  payments_changed: number;
 };
 
 export type AuditEventPayload = Omit<AuditEvent, 'raw'> & { raw?: AuditRawRow[] };
@@ -137,8 +139,14 @@ export async function fetchAuditEventsPage(
       0,
     ),
     transactions_deleted: events.filter((e) => e.kinds.includes('transaction_deleted')).length,
-    transactions_updated: events.filter((e) => e.kinds.includes('transaction_updated')).length,
+    transactions_purged: events.filter((e) => e.kinds.includes('transaction_purged')).length,
+    transactions_updated: events.filter(
+      (e) => e.kinds.includes('transaction_updated') || e.kinds.includes('item_updated'),
+    ).length,
     transactions_created: events.filter((e) => e.kinds.includes('transaction_created')).length,
+    payments_changed: events.filter(
+      (e) => e.kinds.includes('transaction_paid') || e.kinds.includes('transaction_unpaid'),
+    ).length,
   };
 
   const total = events.length;

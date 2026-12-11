@@ -11,6 +11,7 @@ import {
   auditPageNumbers,
   parseAuditEventFilters,
   type AuditEvent,
+  type AuditEventFilters,
   type AuditEventKind,
   type AuditItemChange,
 } from '@/lib/audit-events';
@@ -24,6 +25,7 @@ const WIB = 'Asia/Jakarta';
 const KIND_META: Record<AuditEventKind, { label: string; className: string }> = {
   item_deleted: { label: 'Hapus item', className: 'bg-brick-faint text-brick-dark' },
   transaction_deleted: { label: 'Hapus transaksi', className: 'bg-brick-faint text-brick-dark' },
+  transaction_purged: { label: 'Cleanup permanen', className: 'bg-brick-faint text-brick-dark' },
   item_updated: { label: 'Ubah item', className: 'bg-mustard-faint text-mustard' },
   transaction_updated: { label: 'Ubah transaksi', className: 'bg-mustard-faint text-mustard' },
   transaction_paid: { label: 'Lunas', className: 'bg-leaf/10 text-leaf' },
@@ -35,6 +37,7 @@ const KIND_META: Record<AuditEventKind, { label: string; className: string }> = 
 };
 
 const PRIMARY_ORDER: AuditEventKind[] = [
+  'transaction_purged',
   'item_deleted',
   'transaction_deleted',
   'item_updated',
@@ -127,7 +130,32 @@ function itemTone(item: AuditItemChange): string {
   return 'border-mustard/30 bg-mustard-faint/50 text-coal';
 }
 
-function cardHref(filters: ReturnType<typeof parseAuditEventFilters>, page?: number): string {
+const SUMMARY_TONE = {
+  brick: {
+    box: 'border-brick/20 bg-brick-faint/70',
+    label: 'text-brick-dark',
+    value: 'text-brick-dark',
+  },
+  mustard: {
+    box: 'border-mustard/30 bg-mustard-faint/70',
+    label: 'text-mustard',
+    value: 'text-mustard',
+  },
+  leaf: {
+    box: 'border-leaf/20 bg-leaf/5',
+    label: 'text-leaf',
+    value: 'text-leaf',
+  },
+  neutral: {
+    box: 'border-clay-soft bg-paper-soft',
+    label: 'text-clay',
+    value: 'text-coal',
+  },
+} as const;
+
+type SummaryTone = keyof typeof SUMMARY_TONE;
+
+function cardHref(filters: AuditEventFilters, page?: number): string {
   const p = auditEventSearchParams(filters);
   if (page && page > 1) p.set('page', String(page));
   return `/setup/audit?${p.toString()}`;
@@ -153,6 +181,41 @@ export default async function AuditPage({
   const exportParams = new URLSearchParams({ from: filters.from, to: filters.to });
   if (filters.actor) exportParams.set('actor', filters.actor);
 
+  const summaryCards: Array<{ key: string; label: string; value: number; tone: SummaryTone }> = [];
+  if (filters.kind === 'all') {
+    summaryCards.push(
+      { key: 'items_deleted', label: 'Item dihapus', value: result.summary.items_deleted, tone: 'brick' },
+      { key: 'transactions_deleted', label: 'Transaksi dihapus', value: result.summary.transactions_deleted, tone: 'brick' },
+      { key: 'transactions_purged', label: 'Cleanup permanen', value: result.summary.transactions_purged, tone: 'brick' },
+      { key: 'transactions_updated', label: 'Transaksi diubah', value: result.summary.transactions_updated, tone: 'mustard' },
+      { key: 'transactions_created', label: 'Transaksi dibuat', value: result.summary.transactions_created, tone: 'leaf' },
+      { key: 'payments_changed', label: 'Lunas / batal', value: result.summary.payments_changed, tone: 'neutral' },
+    );
+  } else {
+    const card: { key: string; label: string; value: number; tone: SummaryTone } =
+      filters.kind === 'item_deleted'
+        ? { key: 'items_deleted', label: 'Item dihapus', value: result.summary.items_deleted, tone: 'brick' }
+        : filters.kind === 'transaction_deleted'
+          ? { key: 'transactions_deleted', label: 'Transaksi dihapus', value: result.summary.transactions_deleted, tone: 'brick' }
+          : filters.kind === 'transaction_purged'
+            ? { key: 'transactions_purged', label: 'Cleanup permanen', value: result.summary.transactions_purged, tone: 'brick' }
+            : filters.kind === 'updated'
+              ? { key: 'transactions_updated', label: 'Transaksi diubah', value: result.summary.transactions_updated, tone: 'mustard' }
+              : filters.kind === 'created'
+                ? { key: 'transactions_created', label: 'Transaksi dibuat', value: result.summary.transactions_created, tone: 'leaf' }
+                : { key: 'payments_changed', label: 'Lunas / batal', value: result.summary.payments_changed, tone: 'neutral' };
+    summaryCards.push(card, {
+      key: 'matched',
+      label: 'Kejadian cocok',
+      value: result.total,
+      tone: 'neutral',
+    });
+  }
+  const summaryGridClass =
+    filters.kind === 'all'
+      ? 'grid gap-2 sm:grid-cols-3 lg:grid-cols-6'
+      : 'grid gap-2 sm:grid-cols-2';
+
   return (
     <div className="space-y-6 md:space-y-8">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
@@ -175,23 +238,18 @@ export default async function AuditPage({
           Ringkasan {dateRangeLabel(filters.from, filters.to)}{' '}
           <span className="font-normal normal-case tracking-normal text-coal-soft">· mengikuti filter aktif</span>
         </p>
-        <div className="grid gap-2 sm:grid-cols-4">
-          <div className="rounded-xl border border-brick/20 bg-brick-faint/70 px-4 py-3">
-            <div className="text-[10px] uppercase tracking-[0.16em] text-brick-dark">Item dihapus</div>
-            <div className="mt-1 font-display text-2xl text-brick-dark">{result.summary.items_deleted}</div>
-          </div>
-          <div className="rounded-xl border border-brick/20 bg-brick-faint/70 px-4 py-3">
-            <div className="text-[10px] uppercase tracking-[0.16em] text-brick-dark">Transaksi dihapus</div>
-            <div className="mt-1 font-display text-2xl text-brick-dark">{result.summary.transactions_deleted}</div>
-          </div>
-          <div className="rounded-xl border border-mustard/30 bg-mustard-faint/70 px-4 py-3">
-            <div className="text-[10px] uppercase tracking-[0.16em] text-mustard">Transaksi diubah</div>
-            <div className="mt-1 font-display text-2xl text-mustard">{result.summary.transactions_updated}</div>
-          </div>
-          <div className="rounded-xl border border-leaf/20 bg-leaf/5 px-4 py-3">
-            <div className="text-[10px] uppercase tracking-[0.16em] text-leaf">Transaksi dibuat</div>
-            <div className="mt-1 font-display text-2xl text-leaf">{result.summary.transactions_created}</div>
-          </div>
+        <div className={summaryGridClass}>
+          {summaryCards.map((card) => {
+            const tone = SUMMARY_TONE[card.tone];
+            return (
+              <div key={card.key} className={`rounded-xl border px-4 py-3 ${tone.box}`}>
+                <div className={`text-[10px] uppercase tracking-[0.16em] ${tone.label}`}>
+                  {card.label}
+                </div>
+                <div className={`mt-1 font-display text-2xl ${tone.value}`}>{card.value}</div>
+              </div>
+            );
+          })}
         </div>
       </div>
 
@@ -232,6 +290,7 @@ export default async function AuditPage({
               <option value="all">Semua perubahan</option>
               <option value="item_deleted">Item dihapus</option>
               <option value="transaction_deleted">Transaksi dihapus</option>
+              <option value="transaction_purged">Dihapus permanen (cleanup)</option>
               <option value="updated">Diubah</option>
               <option value="created">Dibuat</option>
               <option value="paid">Lunas / batal lunas</option>
@@ -304,7 +363,10 @@ export default async function AuditPage({
                           {meta.label}
                         </span>
                         <span className="text-xs text-clay">{timeLabel(event.occurred_at)} WIB</span>
-                        <span className="text-xs font-medium text-coal">{event.actor_name}</span>
+                        <span className="text-xs font-medium text-coal">
+                          {event.actor_name}
+                          {event.kinds.includes('transaction_purged') ? ' · cleanup otomatis' : ''}
+                        </span>
                       </div>
                       <h2 className="mt-1 font-display text-xl italic text-coal">
                         Transaksi {event.transaction_label}

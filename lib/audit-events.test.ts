@@ -94,6 +94,52 @@ describe('groupAuditEvents', () => {
     expect(events[0].items[0].qtyBefore).toBe(2);
   });
 
+  it('membedakan cleanup permanen dari soft delete', () => {
+    const events = groupAuditEvents([
+      row({
+        id: 1,
+        action: 'delete',
+        table_name: 'transactions',
+        row_pk: 'tx-1',
+        before: txAfter,
+        after: null,
+        transaction_id: 'tx-1',
+      }),
+      row({
+        id: 2,
+        action: 'delete',
+        table_name: 'transaction_items',
+        row_pk: 'item-1',
+        before: itemAfter,
+        after: null,
+        transaction_id: 'tx-1',
+      }),
+    ], txMeta);
+
+    expect(events).toHaveLength(1);
+    expect(events[0].kinds).toContain('transaction_purged');
+    expect(events[0].kinds).not.toContain('transaction_deleted');
+    expect(events[0].summary).toBe(
+      'Cleanup otomatis menghapus permanen transaksi #A-014 dan 1 item',
+    );
+  });
+
+  it('soft delete tetap transaksi dihapus biasa', () => {
+    const events = groupAuditEvents([
+      row({
+        id: 1,
+        action: 'update',
+        before: { ...txAfter, deleted_at: null },
+        after: { ...txAfter, deleted_at: '2026-11-30T13:20:00Z' },
+        changed_fields: ['deleted_at'],
+      }),
+    ], txMeta);
+
+    expect(events[0].kinds).toContain('transaction_deleted');
+    expect(events[0].kinds).not.toContain('transaction_purged');
+    expect(events[0].summary).toBe('Menghapus transaksi #A-014 (bisa dipulihkan)');
+  });
+
   it('mendeteksi perubahan qty item', () => {
     const events = groupAuditEvents([
       row({
@@ -207,6 +253,22 @@ describe('filter event', () => {
     expect(matchesKind(events[0], 'paid')).toBe(false);
   });
 
+  it('cleanup permanen tidak cocok dengan filter transaksi dihapus', () => {
+    const [purge] = groupAuditEvents([
+      row({
+        id: 1,
+        action: 'delete',
+        table_name: 'transactions',
+        row_pk: 'tx-1',
+        before: txAfter,
+        after: null,
+        transaction_id: 'tx-1',
+      }),
+    ], txMeta);
+    expect(matchesKind(purge, 'transaction_purged')).toBe(true);
+    expect(matchesKind(purge, 'transaction_deleted')).toBe(false);
+  });
+
   it('mencari nama pelanggan, meja, label, dan item', () => {
     expect(matchesSearch(events[0], 'Budi')).toBe(true);
     expect(matchesSearch(events[0], 'meja 3')).toBe(true);
@@ -233,6 +295,12 @@ describe('parseAuditEventFilters', () => {
 
   it('kind tidak dikenal kembali ke all', () => {
     expect(parseAuditEventFilters({ kind: 'hack' }).kind).toBe('all');
+  });
+
+  it('membaca filter cleanup permanen', () => {
+    expect(parseAuditEventFilters({ kind: 'transaction_purged' }).kind).toBe(
+      'transaction_purged',
+    );
   });
 });
 
