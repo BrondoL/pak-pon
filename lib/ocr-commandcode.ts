@@ -143,7 +143,13 @@ export async function scanNotaCommandCode(
   try {
     response = await fetch(endpoint, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${apiKey}`,
+        // Provider API mewajibkan session ID per percakapan (sejak 23 Des 2026).
+        // Satu scan = satu percakapan baru, jadi UUID baru tiap request.
+        'CommandCode-Session-Id': crypto.randomUUID(),
+      },
       body: JSON.stringify(buildCommandCodeBody({ base64Image, mimeType, menus, model })),
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });

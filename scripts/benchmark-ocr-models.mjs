@@ -87,7 +87,11 @@ async function post(body) {
   const t0 = Date.now();
   const res = await fetch(`${CMD_BASE}/chat/completions`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${KEY}` },
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${KEY}`,
+      'CommandCode-Session-Id': crypto.randomUUID(),
+    },
     body: JSON.stringify(body),
   });
   const text = await res.text();

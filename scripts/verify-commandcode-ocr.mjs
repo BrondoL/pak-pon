@@ -66,7 +66,13 @@ async function post(label, url, key, body) {
   try {
     res = await fetch(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${key}`,
+        ...(url.startsWith('https://api.commandcode.ai')
+          ? { 'CommandCode-Session-Id': crypto.randomUUID() }
+          : {}),
+      },
       body: JSON.stringify(body),
     });
     text = await res.text();

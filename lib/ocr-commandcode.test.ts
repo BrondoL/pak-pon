@@ -133,6 +133,33 @@ describe('scanNotaCommandCode', () => {
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toContain('/chat/completions');
     expect(JSON.parse(String(init.body)).reasoning_effort).toBe('low');
+    const headers = init.headers as Record<string, string>;
+    expect(headers['CommandCode-Session-Id']).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+    );
+  });
+
+  it('memakai session id baru untuk tiap scan', async () => {
+    vi.stubEnv('CMD_API_KEY', 'test-key');
+    const payload = {
+      choices: [{ finish_reason: 'stop', message: { content: '{"i":[],"t":0}' } }],
+      usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 },
+    };
+    const fetchMock = fetchReturning(payload);
+    vi.stubGlobal('fetch', fetchMock);
+
+    await scanNotaCommandCode('AAA', 'image/jpeg', menus);
+    await scanNotaCommandCode('BBB', 'image/jpeg', menus);
+
+    const first = (
+      fetchMock.mock.calls[0] as unknown as [string, RequestInit]
+    )[1].headers as Record<string, string>;
+    const second = (
+      fetchMock.mock.calls[1] as unknown as [string, RequestInit]
+    )[1].headers as Record<string, string>;
+    expect(first['CommandCode-Session-Id']).toBeTruthy();
+    expect(second['CommandCode-Session-Id']).toBeTruthy();
+    expect(first['CommandCode-Session-Id']).not.toBe(second['CommandCode-Session-Id']);
   });
 
   it('mengembalikan api_error (bukan throw) saat HTTP gagal', async () => {
